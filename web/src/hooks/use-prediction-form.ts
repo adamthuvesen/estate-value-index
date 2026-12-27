@@ -9,24 +9,12 @@ import type {
   SampleListing,
 } from "@/lib/prediction-types";
 import { estimateRange } from "@/lib/estimate-range";
+import { applyListing } from "@/lib/listing-prefill";
 
 export interface UsePredictionOptions {
   sampleListings: SampleListing[];
   defaultAreas: string[];
   modelLabels: Record<string, string>;
-}
-
-function normalizeRooms(value: number | null | undefined): string | null {
-  if (value == null || Number.isNaN(value)) {
-    return null;
-  }
-  if (value < 1) {
-    return "1";
-  }
-  if (value >= 5) {
-    return "5";
-  }
-  return String(Math.round(value));
 }
 
 export function usePredictionForm({
@@ -129,35 +117,7 @@ export function usePredictionForm({
         throw new Error(payload.error || "Failed to fetch listing data");
       }
 
-      const normalizedRooms = normalizeRooms(payload.rooms ?? null);
-
-      setFormData((prev) => ({
-        ...prev,
-        listing_id: payload.listing_id ?? prev.listing_id,
-        listing_price:
-          payload.listing_price != null
-            ? String(Math.round(payload.listing_price))
-            : prev.listing_price,
-        living_area: payload.living_area != null ? String(payload.living_area) : prev.living_area,
-        rooms: normalizedRooms ?? prev.rooms,
-        monthly_fee:
-          payload.monthly_fee != null ? String(Math.round(payload.monthly_fee)) : prev.monthly_fee,
-        days_on_market:
-          payload.days_on_market != null
-            ? String(Math.round(payload.days_on_market))
-            : prev.days_on_market,
-        construction_year:
-          payload.construction_year != null
-            ? String(Math.round(payload.construction_year))
-            : prev.construction_year,
-        property_type: payload.property_type ?? prev.property_type,
-        area: payload.area ?? prev.area,
-        floor: payload.floor != null ? String(payload.floor) : prev.floor,
-        elevator: payload.elevator != null ? String(payload.elevator) : prev.elevator,
-        balcony: payload.balcony != null ? String(payload.balcony) : prev.balcony,
-        latitude: payload.latitude != null ? String(payload.latitude) : prev.latitude,
-        longitude: payload.longitude != null ? String(payload.longitude) : prev.longitude,
-      }));
+      setFormData((prev) => applyListing(prev, payload));
 
       if (payload.area) {
         const areaText = payload.area;
@@ -182,7 +142,10 @@ export function usePredictionForm({
     let mounted = true;
     const checkApi = async () => {
       try {
-        const response = await fetch("/api/health", { method: "GET", cache: "no-store" });
+        const response = await fetch("/api/health", {
+          method: "GET",
+          cache: "no-store",
+        });
         if (!mounted) {
           return;
         }
@@ -190,7 +153,10 @@ export function usePredictionForm({
         // when area_data is stale/missing, which must not block the predictor — so gate
         // on the component statuses instead of response.ok.
         const payload = (await response.json().catch(() => null)) as {
-          checks?: { fastapi?: { status?: string }; nextjs?: { status?: string } };
+          checks?: {
+            fastapi?: { status?: string };
+            nextjs?: { status?: string };
+          };
         } | null;
         const predictorReady =
           payload?.checks?.fastapi?.status === "healthy" &&

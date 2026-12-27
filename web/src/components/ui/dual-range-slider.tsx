@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { sameRange } from "@/lib/slider-range";
 
 interface DualRangeSliderProps {
   min: number;
@@ -34,6 +35,7 @@ export function DualRangeSlider({
 }: DualRangeSliderProps) {
   const [low, setLow] = useState(value[0]);
   const [high, setHigh] = useState(value[1]);
+  const [committed, setCommitted] = useState(value);
 
   // Re-sync when the parent-controlled pair changes (e.g. URL navigation).
   // Adjusting state during render off a tracked signature is React's
@@ -44,9 +46,15 @@ export function DualRangeSlider({
     setPrevSignature(signature);
     setLow(value[0]);
     setHigh(value[1]);
+    setCommitted(value);
   }
 
-  const commit = (next: [number, number]) => onCommit?.(next);
+  // Tabbing onto a thumb also ends in a key-up, so only a moved thumb commits.
+  const commit = (next: [number, number]) => {
+    if (sameRange(next, committed)) return;
+    setCommitted(next);
+    onCommit?.(next);
+  };
 
   const handleLow = (raw: number) => {
     const next = Math.min(raw, high);

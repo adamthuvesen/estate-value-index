@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { DualRangeSlider } from "@/components/ui/dual-range-slider";
 import { formatSek } from "@/lib/format";
+import { alignRange, narrowedBounds, type Range } from "@/lib/slider-range";
 import { VALUE_TIER_STYLES } from "@/lib/tiers";
 import { VALUE_TIERS, type ValueFinderFilters } from "@/lib/value-finder-types";
 
@@ -127,7 +128,9 @@ export function FiltersPanel({
                       const newTiers = isSelected
                         ? selectedTiers.filter((t) => t !== tier)
                         : [...selectedTiers, tier];
-                      onFiltersChange({ value_tier: newTiers.length > 0 ? newTiers : undefined });
+                      onFiltersChange({
+                        value_tier: newTiers.length > 0 ? newTiers : undefined,
+                      });
                     }}
                     disabled={isLoading}
                     className="disabled:cursor-not-allowed disabled:opacity-40"
@@ -151,41 +154,37 @@ export function FiltersPanel({
 
         <RangeField
           label="Value score"
-          min={valueScoreRange.min}
-          max={valueScoreRange.max}
-          minValue={filters.min_value_score ?? valueScoreRange.min}
-          maxValue={filters.max_value_score ?? valueScoreRange.max}
+          range={valueScoreRange}
+          minValue={filters.min_value_score}
+          maxValue={filters.max_value_score}
           format={(lo, hi) => `${lo}–${hi}`}
           onCommit={(lo, hi) => onFiltersChange({ min_value_score: lo, max_value_score: hi })}
         />
 
         <RangeField
           label="Price"
-          min={priceRange.min}
-          max={priceRange.max}
+          range={priceRange}
           step={100000}
-          minValue={filters.min_price ?? priceRange.min}
-          maxValue={filters.max_price ?? priceRange.max}
+          minValue={filters.min_price}
+          maxValue={filters.max_price}
           format={(lo, hi) => `${formatSek(lo)} – ${formatSek(hi)}`}
           onCommit={(lo, hi) => onFiltersChange({ min_price: lo, max_price: hi })}
         />
 
         <RangeField
           label="Living area"
-          min={livingAreaRange.min}
-          max={livingAreaRange.max}
-          minValue={filters.min_living_area ?? livingAreaRange.min}
-          maxValue={filters.max_living_area ?? livingAreaRange.max}
+          range={livingAreaRange}
+          minValue={filters.min_living_area}
+          maxValue={filters.max_living_area}
           format={(lo, hi) => `${lo}–${hi} m²`}
           onCommit={(lo, hi) => onFiltersChange({ min_living_area: lo, max_living_area: hi })}
         />
 
         <RangeField
           label="Rooms"
-          min={roomsRange.min}
-          max={roomsRange.max}
-          minValue={filters.min_rooms ?? roomsRange.min}
-          maxValue={filters.max_rooms ?? roomsRange.max}
+          range={roomsRange}
+          minValue={filters.min_rooms}
+          maxValue={filters.max_rooms}
           format={(lo, hi) => `${lo}–${hi}`}
           onCommit={(lo, hi) => onFiltersChange({ min_rooms: lo, max_rooms: hi })}
         />
@@ -272,7 +271,9 @@ export function FiltersPanel({
                 type="checkbox"
                 checked={filters.has_elevator === true}
                 onChange={(e) =>
-                  onFiltersChange({ has_elevator: e.target.checked ? true : undefined })
+                  onFiltersChange({
+                    has_elevator: e.target.checked ? true : undefined,
+                  })
                 }
                 disabled={isLoading}
                 className="disabled:cursor-not-allowed disabled:opacity-40"
@@ -284,7 +285,9 @@ export function FiltersPanel({
                 type="checkbox"
                 checked={filters.has_balcony === true}
                 onChange={(e) =>
-                  onFiltersChange({ has_balcony: e.target.checked ? true : undefined })
+                  onFiltersChange({
+                    has_balcony: e.target.checked ? true : undefined,
+                  })
                 }
                 disabled={isLoading}
                 className="disabled:cursor-not-allowed disabled:opacity-40"
@@ -300,32 +303,33 @@ export function FiltersPanel({
 
 function RangeField({
   label,
-  min,
-  max,
-  step,
+  range,
+  step = 1,
   minValue,
   maxValue,
   format,
   onCommit,
 }: {
   label: string;
-  min: number;
-  max: number;
+  range: Range;
   step?: number;
-  minValue: number;
-  maxValue: number;
+  minValue: number | undefined;
+  maxValue: number | undefined;
   format: (low: number, high: number) => string;
-  onCommit: (low: number, high: number) => void;
+  onCommit: (low: number | undefined, high: number | undefined) => void;
 }) {
+  const slider = alignRange(range, step);
+  const low = minValue ?? slider.min;
+  const high = maxValue ?? slider.max;
   // Live readout follows the drag; the URL update fires only on release.
-  const [display, setDisplay] = useState<[number, number]>([minValue, maxValue]);
+  const [display, setDisplay] = useState<[number, number]>([low, high]);
 
   // Re-sync the readout when the committed pair changes (URL nav / clear all).
-  const signature = `${minValue}:${maxValue}`;
+  const signature = `${low}:${high}`;
   const [prevSignature, setPrevSignature] = useState(signature);
   if (signature !== prevSignature) {
     setPrevSignature(signature);
-    setDisplay([minValue, maxValue]);
+    setDisplay([low, high]);
   }
 
   return (
@@ -337,12 +341,12 @@ function RangeField({
         </span>
       </div>
       <DualRangeSlider
-        min={min}
-        max={max}
+        min={slider.min}
+        max={slider.max}
         step={step}
-        value={[minValue, maxValue]}
+        value={[low, high]}
         onChange={setDisplay}
-        onCommit={([low, high]) => onCommit(low, high)}
+        onCommit={(pair) => onCommit(...narrowedBounds(slider, pair))}
         ariaLabel={[`Minimum ${label.toLowerCase()}`, `Maximum ${label.toLowerCase()}`]}
       />
     </div>

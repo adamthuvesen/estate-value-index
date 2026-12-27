@@ -129,6 +129,7 @@ export function BiddingSection({
             valueFormat={(v) => `${v.toFixed(0)}%`}
             axisFormat={(v) => `${Math.round(v)}%`}
             valueLabel="Over ask"
+            domain={[0, 100]}
             reference={{ value: 50, label: "half" }}
             height={240}
           />
