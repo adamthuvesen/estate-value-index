@@ -24,8 +24,8 @@ interface TrendLineChartProps {
   valueFormat: (value: number) => string;
   axisFormat?: (value: number) => string;
   valueLabel: string;
-  /** Hug the data instead of zero-basing the y-axis. */
-  hugDomain?: boolean;
+  /** Fixed y-axis. Without it the axis hugs the data, rounded to whole thousands of kr. */
+  domain?: [number, number];
   reference?: { value: number; label: string } | null;
   /** Roughly how many x ticks to show. */
   maxTicks?: number;
@@ -40,7 +40,7 @@ export function TrendLineChart({
   valueFormat,
   axisFormat,
   valueLabel,
-  hugDomain = true,
+  domain,
   reference = null,
   maxTicks = 7,
 }: TrendLineChartProps) {
@@ -67,12 +67,10 @@ export function TrendLineChart({
           tickFormatter={(v) => axisFmt(Number(v))}
           tickCount={4}
           domain={
-            hugDomain
-              ? [
-                  (min: number) => Math.floor((min * 0.96) / 1000) * 1000,
-                  (max: number) => Math.ceil((max * 1.04) / 1000) * 1000,
-                ]
-              : undefined
+            domain ?? [
+              (min: number) => Math.floor((min * 0.96) / 1000) * 1000,
+              (max: number) => Math.ceil((max * 1.04) / 1000) * 1000,
+            ]
           }
         />
         {reference && (
