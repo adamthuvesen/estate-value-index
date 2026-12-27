@@ -346,12 +346,13 @@ def build_geography(
     for area_key in published_areas:
         rows = listings_by_area[area_key]
         ppsqm = _ppsqm_values(rows)
+        sold_prices = _sold_prices(rows)
         areas.append(
             {
                 "area_name": area_key,
                 "display_name": get_display_name(area_key),
                 "median_price_per_sqm": round(statistics.median(ppsqm)) if ppsqm else 0,
-                "median_sold_price": round(statistics.median(_sold_prices(rows))),
+                "median_sold_price": round(statistics.median(sold_prices)) if sold_prices else 0,
                 "sales_count": len(rows),
                 "undervalued_share": undervalued_share.get(area_key),
             }

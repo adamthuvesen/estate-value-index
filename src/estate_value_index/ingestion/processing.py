@@ -245,7 +245,8 @@ def apply_area_cleaning(
         final_area = consolidation_map.get(cleaned_area, cleaned_area)
 
         listing["area"] = final_area
-        listing["area_original"] = original_area
+        # Production rows come back already cleaned; keep the name they were scraped with.
+        listing["area_original"] = listing.get("area_original") or original_area
         cleaned_listings.append(listing)
         final_area_counts[final_area] += 1
 

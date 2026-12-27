@@ -50,7 +50,8 @@ def load_production_data(data_path: Path, apply_training_filters: bool = True) -
         data = json.loads(content)
         logger.info("Loaded %s listings (JSON array)", f"{len(data):,}")
     else:
-        data = [json.loads(line) for line in content.splitlines() if line.strip()]
+        # Not splitlines(): it also breaks on U+2028 and U+0085, which JSON strings may hold.
+        data = [json.loads(line) for line in content.split("\n") if line.strip()]
         logger.info("Loaded %s listings (JSONL)", f"{len(data):,}")
 
     df = pd.DataFrame(data)
@@ -275,6 +276,11 @@ def prepare_output_records(df: pd.DataFrame) -> list[dict[str, Any]]:
     return cleaned_records
 
 
+def _rounded(value: float, digits: int) -> float:
+    """Round an aggregate; 0.0 when too few rows are ranked for one (NaN is not valid JSON)."""
+    return 0.0 if pd.isna(value) else round(float(value), digits)
+
+
 def generate_summary_statistics(df: pd.DataFrame, metrics: dict[str, Any]) -> dict[str, Any]:
     """Generate summary statistics for the analysis."""
     # Value statistics describe the ranked population only. Rows missing core
@@ -295,23 +301,23 @@ def generate_summary_statistics(df: pd.DataFrame, metrics: dict[str, Any]) -> di
         if rankable_n
         else 0.0,
         "value_score": {
-            "mean": round(float(rankable["value_score"].mean()), 1),
-            "median": round(float(rankable["value_score"].median()), 1),
-            "min": round(float(rankable["value_score"].min()), 1),
-            "max": round(float(rankable["value_score"].max()), 1),
-            "std": round(float(rankable["value_score"].std()), 1),
+            "mean": _rounded(rankable["value_score"].mean(), 1),
+            "median": _rounded(rankable["value_score"].median(), 1),
+            "min": _rounded(rankable["value_score"].min(), 1),
+            "max": _rounded(rankable["value_score"].max(), 1),
+            "std": _rounded(rankable["value_score"].std(), 1),
         },
         "prediction_delta_absolute": {
-            "mean": round(float(rankable["prediction_delta_absolute"].mean()), 0),
-            "median": round(float(rankable["prediction_delta_absolute"].median()), 0),
-            "min": round(float(rankable["prediction_delta_absolute"].min()), 0),
-            "max": round(float(rankable["prediction_delta_absolute"].max()), 0),
+            "mean": _rounded(rankable["prediction_delta_absolute"].mean(), 0),
+            "median": _rounded(rankable["prediction_delta_absolute"].median(), 0),
+            "min": _rounded(rankable["prediction_delta_absolute"].min(), 0),
+            "max": _rounded(rankable["prediction_delta_absolute"].max(), 0),
         },
         "prediction_delta_percentage": {
-            "mean": round(float(rankable["prediction_delta_percentage"].mean()), 2),
-            "median": round(float(rankable["prediction_delta_percentage"].median()), 2),
-            "min": round(float(rankable["prediction_delta_percentage"].min()), 2),
-            "max": round(float(rankable["prediction_delta_percentage"].max()), 2),
+            "mean": _rounded(rankable["prediction_delta_percentage"].mean(), 2),
+            "median": _rounded(rankable["prediction_delta_percentage"].median(), 2),
+            "min": _rounded(rankable["prediction_delta_percentage"].min(), 2),
+            "max": _rounded(rankable["prediction_delta_percentage"].max(), 2),
         },
         "value_tier_distribution": rankable["value_tier"].value_counts().to_dict(),
         "area_statistics": {

@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pandas as pd
+import pytest
 
 from estate_value_index.analytics.value_analysis import (
     calculate_value_metrics,
     generate_summary_statistics,
+    load_production_data,
     prepare_output_records,
 )
 from estate_value_index.analytics.web_json import ValueAnalysisData
@@ -123,3 +127,21 @@ def test_output_matches_the_web_json_contract():
             "properties": prepare_output_records(out),
         }
     )
+
+
+@pytest.mark.parametrize("rows", [0, 1])
+def test_summary_of_too_few_ranked_rows_is_valid_json(rows: int):
+    # --only-undervalued and --min-value-score can leave no rows, or a single one.
+    out = calculate_value_metrics(_base_frame()).head(rows)
+
+    json.dumps(generate_summary_statistics(out, metrics={}), allow_nan=False)
+
+
+def test_jsonl_listing_text_may_hold_unicode_line_separators(tmp_path):
+    listing = {"listing_id": "1", "sold_price": 5_000_000, "description": "Ljus\u2028tvåa\x85"}
+    path = tmp_path / "listings.jsonl"
+    path.write_text(json.dumps(listing, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    loaded = load_production_data(path, apply_training_filters=False)
+
+    assert loaded["description"].tolist() == [listing["description"]]
