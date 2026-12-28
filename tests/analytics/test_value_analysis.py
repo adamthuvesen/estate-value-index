@@ -145,3 +145,19 @@ def test_jsonl_listing_text_may_hold_unicode_line_separators(tmp_path):
     loaded = load_production_data(path, apply_training_filters=False)
 
     assert loaded["description"].tolist() == [listing["description"]]
+
+
+@pytest.mark.parametrize("apply_training_filters", [True, False])
+def test_loaded_areas_are_the_keys_the_model_trains_on(tmp_path, apply_training_filters: bool):
+    # The pipeline runs with --no-training-filters; that path used to hand the model raw names.
+    areas = ["Södermalm", "Lägenhet · Östermalm · Stockholm", "Solna", "", None]
+    listings = [
+        {"listing_id": str(i), "sold_price": 5_000_000, "area": area}
+        for i, area in enumerate(areas)
+    ]
+    path = tmp_path / "listings.json"
+    path.write_text(json.dumps(listings), encoding="utf-8")
+
+    loaded = load_production_data(path, apply_training_filters=apply_training_filters)
+
+    assert loaded["area"].tolist() == ["sodermalm", "ostermalm", "solna", "unknown", "unknown"]

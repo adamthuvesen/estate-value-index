@@ -19,6 +19,7 @@ import pandas as pd
 from scipy.stats import norm
 
 from estate_value_index.analytics.web_json import ValueAnalysisData
+from estate_value_index.areas import normalize_area_for_model
 
 # Import preprocessing functions to match training pipeline
 from estate_value_index.ml import drop_outliers_quantile, filter_valid_listings
@@ -33,6 +34,9 @@ CORE_RANK_FIELDS = ("living_area", "price_per_sqm")
 
 def load_production_data(data_path: Path, apply_training_filters: bool = True) -> pd.DataFrame:
     """Load production listing data from JSON or JSONL file.
+
+    ``area`` becomes the model key with or without the training filters: the model
+    only knows the slug, and scores any other form as an unseen area.
 
     Args:
         data_path: Path to the data file
@@ -59,6 +63,9 @@ def load_production_data(data_path: Path, apply_training_filters: bool = True) -
     # Filter to only properties with sold_price (needed for comparison)
     df_with_price = df[df["sold_price"].notna()].copy()
     logger.info("%s listings with sold_price", f"{len(df_with_price):,}")
+
+    if "area" in df_with_price.columns:
+        df_with_price["area"] = df_with_price["area"].map(normalize_area_for_model)
 
     # Apply the same preprocessing filters used during training
     if apply_training_filters:
