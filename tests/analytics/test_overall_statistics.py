@@ -7,6 +7,7 @@ from estate_value_index.analytics.overall_statistics import (
     _amenity_effect,
     _bidding_rows,
     build_by_floor,
+    build_geography,
     build_histogram,
     build_records,
     build_top_streets,
@@ -376,3 +377,12 @@ def test_records_keep_an_undated_sale_valid_for_the_web_contract():
 
     assert records["most_expensive"]["sold_date"] is None
     OverallRecords.model_validate(records)
+
+
+def test_geography_survives_an_area_without_a_priced_sale():
+    rows = [{"area": "nacka", "sold_price": None, "living_area": 50}] * 2
+
+    area = build_geography({"nacka": rows}, ["nacka"], {})["areas"][0]
+
+    assert area["median_sold_price"] == 0
+    assert area["sales_count"] == 2

@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import json
 
+from estate_value_index.analytics import overall_statistics, publish
 from estate_value_index.analytics.area_statistics import (
+    _resolve_area_statistics_paths,
+    _write_area_statistics,
     calculate_price_by_size,
     generate_area_statistics,
+    get_recent_properties,
 )
 
 
@@ -201,3 +205,40 @@ def test_generate_area_statistics_falls_back_when_area_avg_price_is_empty(tmp_pa
     area = result["areas"]["sodermalm"]
     assert area["overview"]["avg_listing_price"] == 5_100_000
     assert area["overview"]["avg_sold_price"] == 5_500_000
+
+
+def test_default_paths_are_the_directory_that_gets_published():
+    paths = _resolve_area_statistics_paths(None, None, None, None)
+    overall = overall_statistics._resolve_paths(None, None, None)
+
+    assert paths.output.parent == overall.output.parent
+    assert paths.output.parent.parts[-2:] == publish.DERIVED_DIR.parts[-2:]
+    assert paths.value_analysis == overall.value_analysis
+
+
+def test_writing_creates_a_missing_output_directory(tmp_path):
+    output_path = tmp_path / "derived" / "area_statistics.json"
+    payload = {
+        "metadata": {
+            "generated_at": "2026-06-01",
+            "total_areas": 0,
+            "total_properties": 0,
+            "data_sources": {"feature_context": "a", "value_analysis": "b", "raw_listings": "c"},
+        },
+        "areas": {},
+    }
+
+    _write_area_statistics(payload, output_path)
+
+    assert json.loads(output_path.read_text(encoding="utf-8")) == payload
+
+
+def test_recent_properties_skip_a_sale_without_a_price():
+    recent = get_recent_properties(
+        [
+            {"listing_id": "1", "sold_price": None, "sold_date": "2026-05-02"},
+            {"listing_id": "2", "sold_price": 5_000_000, "sold_date": "2026-05-01"},
+        ]
+    )
+
+    assert [item["listing_id"] for item in recent] == ["2"]

@@ -36,14 +36,14 @@ def test_sync_writes_iso_jsonl_and_backs_up_the_old_file(tmp_path: Path, mocker:
     assert len(list(tmp_path.glob("prod_backup_*.json"))) == 1
 
 
-def _summary_client(ids: list[str]) -> MagicMock:
+def _summary_client(ids: list[str], max_record_date: str = "2026-01-02") -> MagicMock:
     client = MagicMock()
     client.query.return_value.result.return_value = [
         {
             "count": len(ids),
             "listing_id_count": len(set(ids)),
             "listing_id_checksum": sync._listing_id_checksum(ids),
-            "max_record_date": "2026-01-02",
+            "max_record_date": max_record_date,
         }
     ]
     return client
@@ -56,6 +56,19 @@ def test_verify_sync_passes_on_the_same_listing_set(tmp_path: Path, mocker: Any)
         '{"listing_id": "2", "sold_date": "2026-01-02"}\n'
     )
     mocker.patch.object(sync, "get_bq_client", return_value=_summary_client(["1", "2"]))
+
+    assert sync.verify_sync(local)["count"] == 2
+
+
+def test_verify_sync_passes_when_the_newest_record_is_undated(tmp_path: Path, mocker: Any) -> None:
+    local = tmp_path / "prod.json"
+    local.write_text(
+        '{"listing_id": "1", "sold_date": "2026-01-01"}\n'
+        '{"listing_id": "2", "sold_date": null, "scraped_at": "2026-01-05T10:00:00+00:00"}\n'
+    )
+    # BigQuery's CAST(TIMESTAMP AS STRING) form of the same scraped_at.
+    client = _summary_client(["1", "2"], max_record_date="2026-01-05 10:00:00+00")
+    mocker.patch.object(sync, "get_bq_client", return_value=client)
 
     assert sync.verify_sync(local)["count"] == 2
 

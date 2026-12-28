@@ -558,9 +558,9 @@ def calculate_room_filtered_statistics(
 def get_recent_properties(
     properties: list[dict[str, Any]], limit: int = 10
 ) -> list[dict[str, Any]]:
-    """Most recent properties, sorted by sold_date descending."""
-    dated_props = [p for p in properties if p.get("sold_date")]
-    sorted_props = sorted(dated_props, key=lambda x: x.get("sold_date", ""), reverse=True)
+    """Most recent priced sales, sorted by sold_date descending."""
+    priced_sales = [p for p in properties if p.get("sold_date") and p.get("sold_price")]
+    sorted_props = sorted(priced_sales, key=lambda x: x.get("sold_date", ""), reverse=True)
 
     result = []
     for prop in sorted_props[:limit]:
@@ -598,10 +598,10 @@ def _resolve_area_statistics_paths(
         feature_context=feature_context_path
         or project_root / "web" / "models" / production_artifact_names(NO_LIST_MODEL_ID).context,
         value_analysis=value_analysis_path
-        or project_root / "data" / "enrichment" / "value_analysis.json",
+        or project_root / "data" / "derived" / "value_analysis.json",
         raw_listings=raw_listings_path
         or project_root / "data" / "raw" / "booli" / "booli_listings_prod.json",
-        output=output_path or project_root / "data" / "enrichment" / "area_statistics.json",
+        output=output_path or project_root / "data" / "derived" / "area_statistics.json",
     )
 
 
@@ -769,6 +769,7 @@ def _area_statistics_output(
 def _write_area_statistics(output_data: dict[str, Any], output_path: Path) -> None:
     AreaStatisticsData.model_validate(output_data)
     logger.info("Writing output to %s...", output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     with Path(output_path).open("w", encoding="utf-8") as f:
         json.dump(output_data, f, indent=2, ensure_ascii=False)
 

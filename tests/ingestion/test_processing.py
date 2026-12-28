@@ -1,10 +1,10 @@
-"""Tests for `merge_listings` conflict resolution and retention rules."""
+"""Tests for `merge_listings` conflict resolution and for area cleaning across re-runs."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from estate_value_index.ingestion.processing import merge_listings
+from estate_value_index.ingestion.processing import apply_area_cleaning, merge_listings
 
 
 def _listing(listing_id: str, **fields) -> dict[str, Any]:
@@ -70,3 +70,12 @@ def test_both_have_sold_price_existing_wins_on_malformed_scraped_at():
 
     merged, _ = merge_listings(new, existing)
     assert merged[0]["sold_price"] == 4_500_000
+
+
+def test_area_cleaning_keeps_the_scraped_name_on_a_second_run():
+    scraped = "Lägenhet · Södermalm · Stockholm"
+    first, _ = apply_area_cleaning([_listing("A", area=scraped)])
+    second, _ = apply_area_cleaning(first)
+
+    assert second[0]["area"] == "Södermalm"
+    assert second[0]["area_original"] == scraped

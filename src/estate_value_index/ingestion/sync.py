@@ -33,6 +33,11 @@ def _normalize_scalar(value: Any) -> Any:
     return value
 
 
+def _day(timestamp: str | None) -> str | None:
+    """The date part. BigQuery renders a scraped_at as ``2026-01-02 10:00:00+00``, we as ISO."""
+    return timestamp[:10] if timestamp else None
+
+
 def _listing_id_checksum(listing_ids: list[str]) -> str:
     return hashlib.sha256("\n".join(sorted(listing_ids)).encode("utf-8")).hexdigest()
 
@@ -55,7 +60,7 @@ def _local_sync_summary(local_file: Path) -> dict[str, Any]:
         "count": len(listings),
         "listing_id_count": len(set(listing_ids)),
         "listing_id_checksum": _listing_id_checksum(listing_ids),
-        "max_record_date": max(dates) if dates else None,
+        "max_record_date": _day(max(dates, default=None)),
     }
 
 
@@ -74,7 +79,8 @@ def _bigquery_sync_summary(client: BigQueryClient, table_ref: str) -> dict[str, 
     """
     row = next(iter(client.query(query).result()))
     keys = ("count", "listing_id_count", "listing_id_checksum", "max_record_date")
-    return {key: _normalize_scalar(row[key]) for key in keys}
+    summary = {key: _normalize_scalar(row[key]) for key in keys}
+    return {**summary, "max_record_date": _day(summary["max_record_date"])}
 
 
 def sync_bigquery_to_local(
