@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 # Bucket edges by predicted price; the final bucket runs to infinity.
 BUCKET_EDGES: tuple[float, ...] = (
+    0.0,
     3_000_000.0,
     4_000_000.0,
     5_000_000.0,

@@ -59,6 +59,14 @@ function lookupBucket(predicted: number, factors: EstimateRangeFactors): BucketF
   return buckets[0];
 }
 
+// A product such as 3,000,000 × 1.1 can land a fraction of an öre above
+// an exact step. Remove only floating-point noise before rounding outwards.
+function steps(price: number, factor: number): number {
+  const value = (price * factor) / STEP;
+  const nearest = Math.round(value);
+  return Math.abs(value - nearest) <= 2 * Number.EPSILON * Math.abs(value) ? nearest : value;
+}
+
 /**
  * The UI shows a value window, not the raw model output — a point estimate like
  * 11 981 389 kr overstates the model's precision. The window is a per-bucket
@@ -72,8 +80,8 @@ export function estimateRange(
 ): EstimateRange {
   const center = Math.round(predicted / STEP) * STEP;
   const { lower, upper } = lookupBucket(predicted, factors);
-  const min = Math.floor((predicted * lower) / STEP) * STEP;
-  const max = Math.ceil((predicted * upper) / STEP) * STEP;
+  const min = Math.floor(steps(predicted, lower)) * STEP;
+  const max = Math.ceil(steps(predicted, upper)) * STEP;
   return { center, min, max };
 }
 

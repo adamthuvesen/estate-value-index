@@ -33,23 +33,41 @@ def test_predictions_land_in_the_expected_buckets() -> None:
     result = compute_estimate_range_factors(frame, preds)
     buckets = result["buckets"]
 
-    assert buckets[0]["upper_edge"] == 4_000_000  # 3-4M
-    assert buckets[0]["sample_size"] == n
-    assert buckets[0]["fallback"] is False
-    assert buckets[3]["lower_edge"] == 6_000_000  # 6-8M
-    assert buckets[3]["sample_size"] == n
+    assert buckets[1]["upper_edge"] == 4_000_000  # 3-4M
+    assert buckets[1]["sample_size"] == n
+    assert buckets[1]["fallback"] is False
+    assert buckets[4]["lower_edge"] == 6_000_000  # 6-8M
+    assert buckets[4]["sample_size"] == n
     # The last bucket runs to infinity.
     assert buckets[-1]["upper_edge"] is None
     # Empty buckets fall back to the pooled quantiles.
-    assert buckets[1]["sample_size"] == 0
-    assert buckets[1]["fallback"] is True
-    assert buckets[1]["lower"] == result["pooled"]["lower"]
+    assert buckets[2]["sample_size"] == 0
+    assert buckets[2]["fallback"] is True
+    assert buckets[2]["lower"] == result["pooled"]["lower"]
+
+
+def test_predictions_below_three_million_have_their_own_calibration() -> None:
+    n = MIN_BUCKET_SAMPLES
+    frame, preds = _frame(
+        [2_999_999.0] * n + [3_000_000.0] * n,
+        [1.1] * n + [0.9] * n,
+        ["2026-07-01"] * (2 * n),
+    )
+    result = compute_estimate_range_factors(frame, preds)
+    low, middle = result["buckets"][:2]
+    assert low["lower_edge"] == 0
+    assert low["upper_edge"] == middle["lower_edge"] == 3_000_000
+    assert low["sample_size"] == middle["sample_size"] == n
+    assert not low["fallback"]
+    assert low["lower"] == low["upper"] == 1.1
+    assert middle["lower"] == middle["upper"] == 0.9
+    assert sum(bucket["sample_size"] for bucket in result["buckets"]) == result["sample_size"]
 
 
 def test_thin_bucket_falls_back_to_pooled() -> None:
     thin = MIN_BUCKET_SAMPLES - 1
     full = MIN_BUCKET_SAMPLES + 20
-    predicted = [3_500_000.0] * thin + [7_000_000.0] * full
+    predicted = [2_500_000.0] * thin + [7_000_000.0] * full
     ratios = list(np.linspace(0.7, 1.3, thin)) + list(np.linspace(0.9, 1.1, full))
     dates = ["2026-07-01"] * (thin + full)
     frame, preds = _frame(predicted, ratios, dates)
@@ -76,8 +94,8 @@ def test_recent_slice_excludes_old_rows() -> None:
     frame, preds = _frame(predicted, ratios, dates)
     with_old = compute_estimate_range_factors(frame, preds)
 
-    assert with_old["buckets"][0]["lower"] == baseline["buckets"][0]["lower"]
-    assert with_old["buckets"][0]["upper"] == baseline["buckets"][0]["upper"]
+    assert with_old["buckets"][1]["lower"] == baseline["buckets"][1]["lower"]
+    assert with_old["buckets"][1]["upper"] == baseline["buckets"][1]["upper"]
     assert with_old["sample_size"] == n
     assert with_old["slice_start"] == "2026-07-01"
 
@@ -89,7 +107,7 @@ def test_bands_are_asymmetric_for_skewed_ratios() -> None:
     ratios = 1.0 + np.abs(rng.normal(0, 0.15, n))
     frame, preds = _frame([3_500_000.0] * n, ratios, ["2026-07-01"] * n)
 
-    bucket = compute_estimate_range_factors(frame, preds)["buckets"][0]
+    bucket = compute_estimate_range_factors(frame, preds)["buckets"][1]
     lower_gap = 1.0 - bucket["lower"]
     upper_gap = bucket["upper"] - 1.0
 
@@ -102,7 +120,7 @@ def test_factors_rounded_to_four_decimals() -> None:
     ratios = list(np.linspace(0.912345, 1.087654, n))
     frame, preds = _frame([3_500_000.0] * n, ratios, ["2026-07-01"] * n)
 
-    bucket = compute_estimate_range_factors(frame, preds)["buckets"][0]
+    bucket = compute_estimate_range_factors(frame, preds)["buckets"][1]
     assert bucket["lower"] == round(bucket["lower"], 4)
     assert bucket["upper"] == round(bucket["upper"], 4)
 

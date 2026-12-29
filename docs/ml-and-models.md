@@ -62,6 +62,11 @@ counts fitted examples after route selection. `features_used` preserves model or
 Holdout evaluation freezes one model and snapshot at the month containing
 the 80% split of post-warmup rows. Both routes use that month and exclude
 the preceding 30 days. Estimate range factors come from this holdout.
+New fits give predicted prices below 3 million SEK a separate bucket.
+Sparse buckets use pooled factors. Older artifacts keep their original edges.
+The empirical 35th and 65th percentiles define a central 30% interval before
+the web app rounds its endpoints outward to 100,000 SEK. The wider displayed
+range has different coverage.
 Fit the saved models again on all eligible training rows. Scores from
 revaluing earlier sales with that final model are in-sample, including any
 self-matches. Never use them for accuracy reporting.
