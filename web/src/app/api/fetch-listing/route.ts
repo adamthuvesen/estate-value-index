@@ -24,7 +24,7 @@ function toPrefill(property: ValueProperty, sourceUrl: string): ListingPrefillRe
     construction_year: property.construction_year,
     days_on_market: property.days_on_market,
     property_type: property.property_type || "Lägenhet",
-    municipality: property.municipality || "Stockholm",
+    municipality: property.municipality || null,
     // The dataset's area field is an ASCII slug (e.g. "bromma_alsten"); title-case
     // it here so the predictor's Area dropdown doesn't show a raw slug next to
     // properly-cased options. normalize_area_for_model re-derives the slug

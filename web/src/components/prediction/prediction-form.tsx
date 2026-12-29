@@ -143,23 +143,22 @@ export function PredictionForm({
             <input
               required
               type="number"
+              step="any"
               value={formData.living_area}
               onChange={(e) => onFieldChange("living_area", e.target.value)}
               className="ledger-input num w-full"
             />
           </Field>
           <Field label="Rooms">
-            <select
+            <input
+              type="number"
+              min="0.01"
+              step="any"
+              placeholder="Unknown"
               value={formData.rooms}
               onChange={(e) => onFieldChange("rooms", e.target.value)}
-              className="ledger-input w-full"
-            >
-              <option value="1">1 room</option>
-              <option value="2">2 rooms</option>
-              <option value="3">3 rooms</option>
-              <option value="4">4 rooms</option>
-              <option value="5">5+ rooms</option>
-            </select>
+              className="ledger-input num w-full"
+            />
           </Field>
           <Field label="Property type">
             <select
@@ -184,6 +183,7 @@ export function PredictionForm({
           <Field label="Floor">
             <input
               type="number"
+              step="any"
               value={formData.floor}
               onChange={(e) => onFieldChange("floor", e.target.value)}
               className="ledger-input num w-full"
@@ -200,12 +200,22 @@ export function PredictionForm({
         </FieldGroup>
 
         <FieldGroup legend="Location">
+          <Field label="Municipality">
+            <input
+              value={formData.municipality}
+              placeholder="Unknown"
+              maxLength={120}
+              onChange={(e) => onFieldChange("municipality", e.target.value)}
+              className="ledger-input w-full"
+            />
+          </Field>
           <Field label="Area">
             <select
               value={formData.area}
               onChange={(e) => onFieldChange("area", e.target.value)}
               className="ledger-input w-full"
             >
+              <option value="">Unknown</option>
               {areaOptions.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -216,6 +226,7 @@ export function PredictionForm({
           <Field label="Latitude">
             <input
               type="number"
+              step="any"
               value={formData.latitude}
               onChange={(e) => onFieldChange("latitude", e.target.value)}
               className="ledger-input num w-full"
@@ -224,6 +235,7 @@ export function PredictionForm({
           <Field label="Longitude">
             <input
               type="number"
+              step="any"
               value={formData.longitude}
               onChange={(e) => onFieldChange("longitude", e.target.value)}
               className="ledger-input num w-full"
