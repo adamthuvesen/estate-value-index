@@ -8,7 +8,7 @@ from estate_value_index.ml import production_models
 from estate_value_index.model_artifacts import LISTING_MODEL_ID, NO_LIST_MODEL_ID
 
 
-def test_local_training_cli_requests_both_production_models(monkeypatch, tmp_path) -> None:
+def test_local_training_cli_requests_both_production_models(monkeypatch, tmp_path, capsys) -> None:
     raw_frame = pd.DataFrame({"listing_id": ["one"]})
     captured = {}
 
@@ -21,7 +21,7 @@ def test_local_training_cli_requests_both_production_models(monkeypatch, tmp_pat
     def fake_train(**kwargs):
         captured.update(kwargs)
         result = SimpleNamespace(
-            metrics={"heldout": {"mae": 1.0, "mape": 2.0, "within_10_pct": 3.0}},
+            metrics={"heldout": {"mae": 1.0, "mape": 0.02, "within_10_pct": 3.0}},
             artifact_paths={},
         )
         return {NO_LIST_MODEL_ID: result, LISTING_MODEL_ID: result}
@@ -40,11 +40,15 @@ def test_local_training_cli_requests_both_production_models(monkeypatch, tmp_pat
             "listings.jsonl",
             "--model-dir",
             str(tmp_path),
+            "--as-of",
+            "2026-03-01",
             "--tune",
         ]
     )
 
     assert exit_code == 0
+    assert "MAPE 2.00%" in capsys.readouterr().out
+    assert captured["as_of"] == "2026-03-01"
     assert captured["raw_frame"] is raw_frame
     assert captured["model_dir"] == tmp_path
     assert captured["tune"] is True

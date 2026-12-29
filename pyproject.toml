@@ -53,6 +53,8 @@ dependencies = [
 # ML training dependencies
 ml = [
     "lightgbm>=4.0.0",
+    "h3>=4.0.0",
+    "scipy>=1.10.0",
     "optuna>=3.0.0",
 ]
 

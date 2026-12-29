@@ -36,10 +36,10 @@ both models and start the servers. Then try two comparisons.
    [listing schema](schemas/bq_raw_listings.json). One invalid row stops the BigQuery load.
 2. **Find comparable homes.** Features include floor area, room density and
    prices per square meter for similar-sized homes and nearby H3 grid cells.
-   Local comparisons exclude same-day sales.
-3. **Train two LightGBM ensembles.** One uses the asking price. The other
-   excludes it and any features derived from it. Both blend a base model,
-   a market-adjusted model and specialists for three price bands.
+   Each month uses sales strictly before its first day minus 30 days.
+3. **Train two LightGBM models.** One estimates the premium over the asking
+   price. The other estimates a market-normalized sale price without any
+   asking-price signals.
 4. **Serve estimates.** FastAPI’s `POST /predict` defaults to the asking-price
    model when `listing_price` is positive. Training and serving share area
    normalization and categorical encoding.
@@ -66,5 +66,5 @@ Next.js in one Cloud Run container.
 
 - [Architecture](docs/architecture.md) maps the CLI commands, modules and design decisions.
 - [Data pipeline](docs/data-pipeline.md) covers authorized inputs, configuration and BigQuery loads.
-- [ML and models](docs/ml-and-models.md) explains the feature sets, temporal evaluation and ensemble training.
+- [ML and models](docs/ml-and-models.md) explains the feature sets, temporal evaluation and monthly snapshots.
 - [API, web and deployment](docs/api-web-deploy.md) walks through local servers, Value Finder and Cloud Run.

@@ -1,8 +1,7 @@
 # ML and models
 
-Training uses engineered listing features and LightGBM-based tiered ensembles.
-Keep training, feature context, and inference aligned; that contract matters
-more than any one helper name. Term definitions are in [GLOSSARY.md](../GLOSSARY.md).
+Training fits one LightGBM per route. [ADR 0004](adr/0004-monthly-valuations.md)
+describes the decision and the [glossary](../GLOSSARY.md) defines the terms.
 
 Private model scoreboards, exact holdout slices, local backfill notes, and
 feature-selection research belong under `docs/internal/`. That directory is
@@ -15,51 +14,52 @@ intentionally git-ignored.
 - Feature engineering: `src/estate_value_index/ml/features/`
 - Data loading and preprocessing: `src/estate_value_index/ml/data_loader.py`, `src/estate_value_index/ml/preprocessing.py`
 - Model serving: `api_server.py`
-- Feature sets: `NO_LIST_PRICE_V1_NUMERIC`, `WITH_LIST_PRICE_V1_NUMERIC`, and `PRODUCTION_CATEGORICAL` in `src/estate_value_index/ml/features/registry.py`
+- Snapshot and route selection live in `ml/features/comparables.py` and `ml/monthly.py`.
 
 ## Training contract
 
-- Use chronological splits for production-oriented evaluation; do not replace
-  this with naive random row splits.
-- Keep inference feature context aligned with training, especially area
-  normalization and categorical handling.
-- Use `normalize_area_for_model()` for Booli-style
-  `Property - Area - City` area handling.
-- Follow the trainer's pandas `category` + LightGBM categorical contract.
-- H3 micro-area features must use prior local `price_per_sqm` history only.
-  They prefer resolution 10 cells with enough prior sales, then resolution 9,
-  then area/global fallbacks.
-- H3 comp features add prior adjacent-cell PPSQM and same-size PPSQM fallbacks.
-  They must exclude same-day rows during training and use train-fold context for
-  holdout/inference.
-- Market/economy features come from local CSVs in `src/estate_value_index/ml/reference/economy/` and
-  use the latest previous month to avoid same-month lookahead. Refresh them with
-  `uv run python scripts/fetch_economic_data.py --replace`.
-- Feature sets that hide asking price must also exclude same-row
-  asking-price-derived features such as `price_per_sqm`,
-  `relative_area_price`, `total_cost_per_sqm`, `cost_benefit_ratio`, and
-  `efficiency_premium`.
-- Feature-set names and configured features are checked before training. Missing,
-  unknown, or malformed feature sets stop the run. No full-registry fallback is used.
-- If production retraining fits on all engineered data, treat holdout metrics as
-  bounded evidence. Run a fresh temporal backtest before treating them as live
-  generalization evidence.
+Use an authorized Stockholm apartment extract. Where present, `property_type`
+must identify an apartment (Lägenhet or Apartment). A file without that column
+is assumed to be apartment-only. Require positive sale price and size, a sale
+date and coordinates in the regional sanity bounds. Retain the full price range.
+Sort equal dates by listing ID. Collapse repeated events by date, normalized
+municipality and address, and sale price. Different units can share that key.
+Address never enters a feature or a snapshot.
 
-## Current production models
+For each month, the training examples and subsequent predictions use the same
+snapshot builder. History ends **strictly before the first day minus 30 days**.
+Use the last complete market month before that cutoff from the packaged sales
+CSV. The first six months only supply history. A sale month is a retrospective
+proxy for the prediction month. Recorded asks can include revisions. The
+backtest cannot establish launch-day accuracy.
 
-- Serving uses two production artifacts:
-  `price_prediction_model_no_list_price.joblib` and
-  `price_prediction_model_with_list_price.joblib`.
-- `/predict` defaults to `model: auto`: it uses the `with_list_price` model only
-  when a positive `listing_price` is supplied, otherwise it uses the
-  `no_list_price` model.
-- The `no_list_price` model uses feature set `no_list_price_v1`.
-- The `with_list_price` model uses feature set `with_list_price_v1`.
-- Both artifacts are `price_tiered_ensemble` models: base price model,
-  market-normalized model, and low/mid/high experts with OOF-selected gated
-  blending.
-- Keep detailed model-quality numbers and feature-selection rationale in
-  `docs/internal/`, not the public docs tree.
+The model uses size, rooms, fee, floor, building age, elevator, balcony,
+coordinates, season, municipality, area normalized by `normalize_area_for_model`,
+H3 cells at resolutions 9 and 10, local price and support summaries, and the
+market index, volume and trend. The nearest 128 prior candidates are selected by
+distance and size and weighted by distance, size and recency. When coordinates
+are absent the search starts at the area median or overall median. The H3 cells
+and nearest distance remain missing. Unknown categories remain missing.
+
+- `no_list_price_v2` uses 49 inputs and predicts log1p of market-normalized
+  price. At inference it reverses the transformation at the snapshot index.
+  It cannot access the ask, its availability, or past ask premiums.
+- `with_list_price_v2` uses positive recorded asks for fitting. It adds ask,
+  ask per square meter, ask relative to local comparables, prior local
+  sale-to-ask ratio, adjusted ask and rounding. It predicts log sale-to-ask
+  ratio with fair loss and converts back to SEK.
+
+The two model IDs and artifact filenames are unchanged. Automatic routing
+uses `with_list_price` only with a positive listing price. The stored training
+fingerprint covers eligible history, including warmup. `production_n_train`
+counts fitted examples after route selection. `features_used` preserves model order.
+
+Holdout evaluation freezes one model and snapshot at the month containing
+the 80% split of post-warmup rows. Both routes use that month and exclude
+the preceding 30 days. Estimate range factors come from this holdout.
+Fit the saved models again on all eligible training rows. Scores from
+revaluing earlier sales with that final model are in-sample, including any
+self-matches. Never use them for accuracy reporting.
 
 ## Model artifacts
 
@@ -77,16 +77,22 @@ intentionally git-ignored.
 - Model serving/integrity: `uv run pytest tests/api/test_model_integrity.py tests/test_api_server.py`
 - Real train and serve on synthetic data: `just verify train serve`
 
-## Useful commands
+## Reproducible monthly refit
+
+Run locally with a private input and output directory. Set `MONTH_START` to
+a date in `YYYY-MM-01` form. Omitting `--as-of` takes the current Stockholm
+month. These instructions do not schedule a job.
 
 ```bash
-uv run python -m estate_value_index.cli train-production-models --data-source bigquery
+GCS_ENABLED=false uv run evi train-production-models --data-source json \
+  --data-file "$APARTMENT_EXPORT" --model-dir "$PRIVATE_MODEL_DIR" --as-of "$MONTH_START"
 ```
 
-Add `--tune` when new LightGBM parameters should be tested. Tuning runs once for
-each production model on its temporal training fold. The chosen parameters are
-reused across that model's ensemble and recorded in its metrics artifact. Fixed
-parameters remain the default for routine retraining.
+The optional `--tune` evaluates five parameter sets on an inner chronological
+split and reuses the winner for holdout and final fitting. Fixed parameters
+are the default. The former ensemble flag `--n-splits` is accepted and ignored.
+Explicit v1 feature-set names are rejected.
 
-Past experiment results and feature-selection rationale live in
-`docs/internal/` and are intentionally not part of the public repository.
+Keep joblib artifacts private. They contain location and transaction-derived
+facts for comparable searches. The context JSON contains only snapshot dates
+and support counts. Inspect the sales cutoff and market month before use.

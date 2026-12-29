@@ -111,17 +111,13 @@ def test_factors_land_in_metrics_payload() -> None:
     factors = {"buckets": [], "pooled": {"lower": 0.94, "upper": 1.04}, "interval_pct": 30}
     # Stub exposing only the attributes _metrics_payload reads.
     model = SimpleNamespace(
-        model_id="no_list_price_v1",
-        model_type="tiered",
-        feature_set="no_list_price",
+        model_id="no_list_price",
+        model_type="lightgbm_market_normalized",
+        feature_set="no_list_price_v2",
         requires_listing_price=False,
         numeric_features=["living_area"],
         categorical_features=["area"],
-        market_blend_weight=0.0,
-        overall_weights={},
-        gated_weights_by_gate={},
-        gate_low_max=5_000_000.0,
-        gate_high_min=8_000_000.0,
+        estimator=SimpleNamespace(feature_name_=["living_area", "area"]),
     )
     heldout = {
         "mae": 1.0,
