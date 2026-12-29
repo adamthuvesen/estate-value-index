@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field, ValidationError
 from estate_value_index.areas import normalize_area_for_model
 from estate_value_index.ml.data_fingerprint import DataFingerprint
 from estate_value_index.ml.estimate_range_factors import EstimateRangeFactors
+from estate_value_index.ml.monthly import MonthlyValuation
 from estate_value_index.model_artifacts import (
     DEFAULT_MODEL_PREFIX,
     LISTING_MODEL_ID,
@@ -369,16 +370,15 @@ async def predict(request: PredictionRequest):
         model = cached["model"]
         model_path = cached["path"]
 
-        input_data = request.model_dump(exclude={"model"})
-
-        # Booli-shaped strings and plain names: same path as training (preprocessing).
-        area_original = input_data["area"]
-        area_normalized = normalize_area_for_model(area_original)
-        input_data["area"] = area_normalized
-        logger.info("Area normalized for predict: %r -> %r", area_original, area_normalized)
-
-        input_df = pd.DataFrame([input_data])
-        input_df["scraped_at"] = pd.Timestamp.now()
+        if isinstance(model, MonthlyValuation):
+            # The snapshot handles missing inputs and normalizes area exactly as in training.
+            input_df = pd.DataFrame([request.model_dump(exclude={"model"}, exclude_unset=True)])
+        else:
+            # Older artifacts depend on the original request defaults and capture time.
+            input_data = request.model_dump(exclude={"model"})
+            input_data["area"] = normalize_area_for_model(input_data["area"])
+            input_df = pd.DataFrame([input_data])
+            input_df["scraped_at"] = pd.Timestamp.now()
 
         prediction_arr = await asyncio.to_thread(model.predict, input_df)
 

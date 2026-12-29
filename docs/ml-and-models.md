@@ -40,6 +40,9 @@ market index, volume and trend. The nearest 128 prior candidates are selected by
 distance and size and weighted by distance, size and recency. When coordinates
 are absent the search starts at the area median or overall median. The H3 cells
 and nearest distance remain missing. Unknown categories remain missing.
+For monthly artifacts the API passes only supplied attributes to the snapshot.
+Explicit values are preserved even when equal to a schema default. Older
+artifacts retain the original server defaults and capture timestamp.
 
 - `no_list_price_v2` uses 49 inputs and predicts log1p of market-normalized
   price. At inference it reverses the transformation at the snapshot index.
