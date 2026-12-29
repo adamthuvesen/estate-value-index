@@ -30,6 +30,13 @@ evi backfill --load: fetch -> process -> booli_raw.listings -> geocode -> sync b
 
 ## Environment
 
+Use only signed APIs, licensed exports or other sources you have permission to
+access. Respect the source terms and access controls. Keep listing records,
+credentials, geocodes and derived results out of version control.
+
+On a fresh clone, copy [`.env.example`](../.env.example) to `.env` and fill in
+the settings for the services you use. Skip this for the synthetic demo.
+
 Required `.env` vars:
 
 ```bash
@@ -80,3 +87,26 @@ BigQuery datasets:
 - BigQuery safety: `uv run pytest tests/utils/test_bigquery_safety.py tests/utils/test_no_unsafe_sql.py tests/ml/test_filter_api_contract.py`
 - Temporal behavior: `uv run pytest tests/ml/test_temporal_leakage.py tests/test_time_series_utils.py`
 - Ingestion behavior: `uv run pytest tests/ingestion tests/test_ingestion_utils.py`
+
+## Operator commands
+
+With authorized API access, fetch a date window and merge it into the local
+listings file. Adding `--load` also writes to BigQuery and requires approval.
+
+```bash
+uv run evi backfill --start-date 2026-01-01 --end-date 2026-01-31 --process
+```
+
+For an existing BigQuery table, the following commands train locally, check
+the artifacts and preview a Vertex AI job. BigQuery reads can incur costs.
+Keep GCS uploads disabled for local output only.
+
+```bash
+GCS_ENABLED=false uv run evi train-production-models --data-source bigquery
+uv run evi check-model --model-dir web/models
+uv run evi vertex-train --dry-run
+```
+
+Review each command's `--help` before using it. Deployment is a separate
+[Deploy Web App workflow](../.github/workflows/deploy.yml) with an environment
+selector and an explicit approval input.
