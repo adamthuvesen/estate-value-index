@@ -131,9 +131,9 @@ def test_tuning_runs_once_per_route_and_artifacts_serve(
 ) -> None:
     calls = []
 
-    def tune(frame, features, spec, params):
+    def tune(history, window, spec, params):
         calls.append(spec.model_id)
-        assert frame.sold_date.loc[features.index].max() < pd.Timestamp("2025-02-01")
+        assert window.sales.sold_date.max() < pd.Timestamp("2025-02-01")
         return dict(params, n_estimators=8)
 
     monkeypatch.setattr(production_models, "_tune", tune)
@@ -157,6 +157,17 @@ def test_tuning_runs_once_per_route_and_artifacts_serve(
     np.testing.assert_array_equal(p, fallback.predict(query.drop(columns=["listing_price"])))
     ask = results[LISTING_MODEL_ID].model
     assert np.isfinite(ask.predict(query)).all()
+    assert ask.model_type == "lightgbm_shared_bid"
+    assert fallback.model_type == "lightgbm_shared_physical"
+    assert fallback.snapshot.premiums is None
+    assert ask.physical is results[NO_LIST_MODEL_ID].model.physical
+    assert len(ask.numeric_features) == 53
+    assert len(fallback.numeric_features) == 68
+    simple = query[["living_area", "listing_price"]]
+    for model in (fallback, ask):
+        assert np.isfinite(model.predict(simple)).all()
+        single = model.predict(query.iloc[:1])
+        np.testing.assert_allclose(single, model.predict(query)[:1])
     with pytest.raises(ValueError, match="positive listing_price"):
         ask.predict(query.assign(listing_price=0))
 

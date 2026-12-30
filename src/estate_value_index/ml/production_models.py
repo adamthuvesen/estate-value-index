@@ -19,37 +19,20 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from estate_value_index.ml import create_optimized_features
-from estate_value_index.ml.ask_price import mask_ask_price_signals
 from estate_value_index.ml.constants import TRAINING_TEST_SIZE
 from estate_value_index.ml.data_fingerprint import fingerprint_training_frame
 from estate_value_index.ml.estimate_range_factors import compute_estimate_range_factors
-from estate_value_index.ml.features.comparables import LAG, ComparableSales
-from estate_value_index.ml.features.context import FeatureEngineeringContext
-from estate_value_index.ml.market_normalized_target import (
-    blend_market_predictions,
-    build_market_index,
-    denormalize_market_predictions,
-)
+
+# Existing joblib files resolve this symbol by its original module path.
+from estate_value_index.ml.legacy_valuation import TieredProductionModel as TieredProductionModel
 from estate_value_index.ml.monthly import (
+    ForwardHistory,
     MonthlyValuation,
+    TrainingWindow,
     eligible_sales,
-    monthly_features,
     recipe,
-    route_features,
 )
-from estate_value_index.ml.residual_calibration import (
-    apply_calibration_correction,
-    build_calibration_features,
-    prediction_metrics,
-)
-from estate_value_index.ml.tiered_ensemble import (
-    DEFAULT_INFERENCE_GATE_HIGH_MIN,
-    DEFAULT_INFERENCE_GATE_LOW_MAX,
-    apply_gated_expert_blend,
-    prediction_frame,
-    prediction_tier_labels,
-)
+from estate_value_index.ml.residual_calibration import prediction_metrics
 from estate_value_index.ml.training_workflow.data import load_training_dataframe
 from estate_value_index.model_artifacts import (
     DEFAULT_MODEL_PREFIX,
@@ -66,13 +49,8 @@ from estate_value_index.utils.gcs import (
     write_sha256_sidecar,
 )
 
-DEFAULT_NO_LIST_FEATURE_SET = "no_list_price_v2"
-DEFAULT_LISTING_FEATURE_SET = "with_list_price_v2"
-
-
-DEFAULT_CALIBRATION_MAX_ABS = 1_000_000.0
-DEFAULT_CALIBRATION_MAX_FRAC = 0.12
-DEFAULT_CALIBRATION_MIN_PREDICTION = 8_000_000.0
+DEFAULT_NO_LIST_FEATURE_SET = "no_list_price_v3"
+DEFAULT_LISTING_FEATURE_SET = "with_list_price_v3"
 
 
 @dataclass(frozen=True)
@@ -87,111 +65,6 @@ class ProductionTrainingResult:
     model: MonthlyValuation
     metrics: dict[str, Any]
     artifact_paths: dict[str, str]
-
-
-@dataclass
-class TieredProductionModel:
-    """Serializable price-tiered gated-ensemble production model."""
-
-    model_id: str
-    feature_set: str
-    requires_listing_price: bool
-    numeric_features: list[str]
-    categorical_features: list[str]
-    context: FeatureEngineeringContext
-    base_model: Any
-    normalized_model: Any
-    tier_models: dict[str, Any | None]
-    reference_index: float
-    market_blend_weight: float
-    overall_weights: dict[str, float]
-    gated_weights_by_gate: dict[str, dict[str, float]]
-    fallback_weights: dict[str, float]
-    gate_low_max: float = DEFAULT_INFERENCE_GATE_LOW_MAX
-    gate_high_min: float = DEFAULT_INFERENCE_GATE_HIGH_MIN
-    residual_calibrator: Any | None = None
-    calibration_max_abs: float = DEFAULT_CALIBRATION_MAX_ABS
-    calibration_max_frac: float = DEFAULT_CALIBRATION_MAX_FRAC
-    calibration_min_prediction: float = DEFAULT_CALIBRATION_MIN_PREDICTION
-
-    @property
-    def model_type(self) -> str:
-        return "price_tiered_ensemble"
-
-    def predict(self, X_raw: pd.DataFrame, *, apply_calibration: bool = True) -> np.ndarray:
-        raw = _prepare_raw_for_model(X_raw, requires_listing_price=self.requires_listing_price)
-        engineered = create_optimized_features(raw, context=self.context)
-        X = _feature_matrix(
-            engineered,
-            self.numeric_features,
-            self.categorical_features,
-            self.context,
-        )
-
-        base_predictions = np.expm1(self.base_model.predict(X))
-        market_index = build_market_index(engineered)
-        normalized_predictions = _predict_market_model(
-            self.normalized_model,
-            X,
-            market_index,
-            reference_index=self.reference_index,
-            fallback_predictions=base_predictions,
-        )
-        global_predictions = blend_market_predictions(
-            base_predictions,
-            normalized_predictions,
-            normalized_weight=self.market_blend_weight,
-        )
-
-        tier_predictions = {}
-        for name, model in self.tier_models.items():
-            if model is None:
-                tier_predictions[name] = normalized_predictions
-            else:
-                tier_predictions[name] = _predict_market_model(
-                    model,
-                    X,
-                    market_index,
-                    reference_index=self.reference_index,
-                    fallback_predictions=normalized_predictions,
-                )
-
-        expert_predictions = prediction_frame(
-            global_predictions=global_predictions,
-            tier_predictions=tier_predictions,
-        )
-        gate = prediction_tier_labels(
-            global_predictions,
-            low_max=self.gate_low_max,
-            high_min=self.gate_high_min,
-        )
-        gated_predictions = apply_gated_expert_blend(
-            expert_predictions,
-            gate,
-            self.gated_weights_by_gate,
-            fallback_weights=self.fallback_weights,
-        )
-        if apply_calibration:
-            return self._apply_calibration(engineered, gated_predictions)
-        return gated_predictions
-
-    def _apply_calibration(
-        self,
-        engineered: pd.DataFrame,
-        gated_predictions: np.ndarray,
-    ) -> np.ndarray:
-        if self.residual_calibrator is None or self.model_id != NO_LIST_MODEL_ID:
-            return gated_predictions
-        correction = self.residual_calibrator.predict(
-            build_calibration_features(engineered, gated_predictions)
-        )
-        return apply_calibration_correction(
-            gated_predictions,
-            correction,
-            max_abs=self.calibration_max_abs,
-            max_frac=self.calibration_max_frac,
-            min_base_prediction=self.calibration_min_prediction,
-        )
 
 
 def production_specs(
@@ -310,44 +183,51 @@ def train_and_persist_production_models(
     )
     sales = eligible_sales(raw_frame, origin)
     fingerprint = fingerprint_training_frame(sales).model_dump(mode="json")
-    matrix = monthly_features(sales, with_ask=any(s.requires_listing_price for s in resolved_specs))
-    evaluation_origin = _holdout_month(sales.loc[matrix.index])
+    history = ForwardHistory.build(
+        sales, with_ask=any(s.requires_listing_price for s in resolved_specs)
+    )
+    evaluation_origin = _holdout_month(sales.loc[history.physical.index])
+    evaluation_window = history.window(evaluation_origin)
+    production_window = history.window(origin)
     results: dict[str, ProductionTrainingResult] = {}
+    parameters = {ask: recipe(ask, random_state) for ask in (False, True)}
+    if tune:
+        for spec in resolved_specs:
+            ask = spec.requires_listing_price
+            parameters[ask] = _tune(history, evaluation_window, spec, parameters[ask])
 
+    # The independent estimate is shared, with a separate fit for each cutoff.
+    evaluation_physical = evaluation_window.fit_physical(parameters[False])
+    production_physical = production_window.fit_physical(parameters[False])
     for spec in resolved_specs:
         ask = spec.requires_listing_price
-        features = route_features(matrix, with_ask=ask)
+        features = history.asks if ask else history.physical
+        train = evaluation_window.asks if ask else evaluation_window.physical
         dates = sales.loc[features.index, "sold_date"]
-        train = features.loc[dates < evaluation_origin - LAG]
         test = sales.loc[features.index[dates >= evaluation_origin]]
         if train.empty or test.empty:
             raise ValueError(f"Insufficient training or evaluation sales for {spec.model_id}")
-        params = recipe(ask, random_state)
-        if tune:
-            params = _tune(sales, train, spec, params)
-        # One frozen snapshot for the entire holdout, including its comparable history.
-        evaluation = MonthlyValuation.fit(
+        params = parameters[ask]
+        evaluation = evaluation_window.fit_route(
             spec.model_id,
             spec.feature_set,
-            ComparableSales.before(sales, evaluation_origin, with_ask=ask),
-            train,
-            sales,
-            params,
+            evaluation_physical,
+            with_ask=ask,
+            params=params,
         )
         predictions = evaluation.predict(test)
         heldout = prediction_metrics(test.sold_price, predictions)
-        model = MonthlyValuation.fit(
+        model = production_window.fit_route(
             spec.model_id,
             spec.feature_set,
-            ComparableSales.before(sales, origin, with_ask=ask),
-            features,
-            sales,
-            params,
+            production_physical,
+            with_ask=ask,
+            params=params,
         )
         metrics = _metrics_payload(
             model,
             heldout_metrics=heldout,
-            calibration={"served": "uncalibrated"},
+            calibration={"served": model.model_type},
             estimate_range_factors=compute_estimate_range_factors(test, predictions),
             train_rows=len(train),
             test_rows=len(test),
@@ -359,6 +239,7 @@ def train_and_persist_production_models(
             data_fingerprint=fingerprint,
             commit_sha=commit_sha,
         )
+        metrics["training_parameters"]["physical"] = parameters[False]
         metrics["snapshot"] = model.snapshot.metadata()
         metrics["evaluation_snapshot"] = evaluation.snapshot.metadata()
         results[spec.model_id] = ProductionTrainingResult(model, metrics, {})
@@ -384,15 +265,19 @@ def _holdout_month(rows: pd.DataFrame) -> pd.Timestamp:
 
 
 def _tune(
-    sales: pd.DataFrame, features: pd.DataFrame, spec: ProductionModelSpec, params: dict[str, Any]
+    history: ForwardHistory,
+    window: TrainingWindow,
+    spec: ProductionModelSpec,
+    params: dict[str, Any],
 ) -> dict[str, Any]:
     import optuna
 
-    rows = sales.loc[features.index]
+    ask = spec.requires_listing_price
+    rows = window.sales.loc[(window.asks if ask else window.physical).index]
     origin = _holdout_month(rows)
-    snapshot = ComparableSales.before(sales, origin, with_ask=spec.requires_listing_price)
-    train = features.loc[rows.sold_date < origin - LAG]
+    inner = history.window(origin)
     validation = rows.loc[rows.sold_date >= origin]
+    anchor = inner.fit_physical(recipe(False)) if ask else None
 
     def objective(trial: optuna.Trial) -> float:
         candidate = dict(
@@ -401,8 +286,9 @@ def _tune(
             n_estimators=trial.suggest_int("n_estimators", 400, 1500),
             learning_rate=trial.suggest_float("learning_rate", 0.04, 0.15, log=True),
         )
-        model = MonthlyValuation.fit(
-            spec.model_id, spec.feature_set, snapshot, train, sales, candidate
+        physical = anchor if anchor is not None else inner.fit_physical(candidate)
+        model = inner.fit_route(
+            spec.model_id, spec.feature_set, physical, with_ask=ask, params=candidate
         )
         return float(np.mean(abs(model.predict(validation) - validation.sold_price.to_numpy())))
 
@@ -452,55 +338,6 @@ def persist_production_model(
         "context": str(context_path),
         "importance": str(importance_path),
     }
-
-
-def _prepare_raw_for_model(
-    raw_frame: pd.DataFrame, *, requires_listing_price: bool
-) -> pd.DataFrame:
-    raw = raw_frame.copy()
-    if not requires_listing_price:
-        raw = mask_ask_price_signals(raw)
-    return raw
-
-
-def _feature_matrix(
-    engineered: pd.DataFrame,
-    numeric_features: list[str],
-    categorical_features: list[str],
-    context: FeatureEngineeringContext,
-) -> pd.DataFrame:
-    X = pd.DataFrame(index=engineered.index)
-
-    for column in numeric_features:
-        values = engineered[column] if column in engineered.columns else np.nan
-        X[column] = pd.to_numeric(values, errors="coerce")
-        fill_value = context.numeric_fill_values.get(column)
-        X[column] = X[column].fillna(0 if fill_value is None or pd.isna(fill_value) else fill_value)
-
-    for column in categorical_features:
-        values = engineered[column] if column in engineered.columns else "unknown"
-        X[column] = values
-        fill_value = context.categorical_fill_values.get(column, "unknown") or "unknown"
-        X[column] = X[column].fillna(fill_value).astype("category")
-
-    return X
-
-
-def _predict_market_model(
-    model: Any,
-    X: pd.DataFrame,
-    market_index: pd.Series,
-    *,
-    reference_index: float,
-    fallback_predictions: np.ndarray,
-) -> np.ndarray:
-    normalized_predictions = np.expm1(model.predict(X))
-    return denormalize_market_predictions(
-        normalized_predictions,
-        market_index,
-        reference_index=reference_index,
-        fallback_predictions=fallback_predictions,
-    )
 
 
 def _metrics_payload(

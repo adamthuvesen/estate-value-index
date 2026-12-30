@@ -37,12 +37,12 @@ both models and start the servers. Then try two comparisons.
 2. **Find comparable homes.** Features include floor area, room density and
    prices per square meter for similar-sized homes and nearby H3 grid cells.
    Each month uses sales strictly before its first day minus 30 days.
-3. **Train two LightGBM models.** One estimates the premium over the asking
-   price. The other estimates a market-normalized sale price without any
-   asking-price signals.
-4. **Serve estimates.** FastAPI’s `POST /predict` defaults to the asking-price
-   model when `listing_price` is positive. Training and serving share area
-   normalization and categorical encoding.
+3. **Train two LightGBM models.** Estimate value from property features
+   and nearby sales. Compare a positive asking price with that estimate
+   to predict the final sale price.
+4. **Serve estimates.** FastAPI’s `POST /predict` selects the asking-price
+   model when `listing_price` is positive. Otherwise it returns the independent
+   estimate with market, neighborhood and layout adjustments.
 
 ## Deployment and safeguards
 

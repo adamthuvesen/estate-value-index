@@ -1,6 +1,6 @@
 # Fit one monthly LightGBM per asking-price route
 
-Status: accepted for local evaluation, pending rollout review
+Superseded by [ADR 0005](0005-shared-valuation.md) for new fits.
 
 Keep the existing API routing and artifact checks. Train one robust log
 sale-to-ask model and one market-normalized price model. Keep the existing

@@ -1,6 +1,6 @@
 # ML and models
 
-Training fits one LightGBM per route. [ADR 0004](adr/0004-monthly-valuations.md)
+Training fits two LightGBM models. [ADR 0005](adr/0005-shared-valuation.md)
 describes the decision and the [glossary](../GLOSSARY.md) defines the terms.
 
 Private model scoreboards, exact holdout slices, local backfill notes, and
@@ -33,26 +33,34 @@ CSV. The first six months only supply history. A sale month is a retrospective
 proxy for the prediction month. Recorded asks can include revisions. The
 backtest cannot establish launch-day accuracy.
 
-The model uses size, rooms, fee, floor, building age, elevator, balcony,
-coordinates, season, municipality, area normalized by `normalize_area_for_model`,
-H3 cells at resolutions 9 and 10, local price and support summaries, and the
-market index, volume and trend. The nearest 128 prior candidates are selected by
-distance and size and weighted by distance, size and recency. When coordinates
-are absent the search starts at the area median or overall median. The H3 cells
-and nearest distance remain missing. Unknown categories remain missing.
-The web form preserves municipality, exact room counts and decimal coordinates
-when importing a listing. Missing municipality, area and rooms stay blank.
-For monthly artifacts the API passes only supplied attributes to the snapshot.
-Explicit values are preserved even when equal to a schema default. Older
-artifacts retain the original server defaults and capture timestamp.
+Both routes start from the same raw independent estimate. Training replays
+each month in order to build earlier predictions. The physical estimator
+has no access to asking prices or their availability. Missing coordinates
+fall back to an area or overall search center for comparables. In this case
+the precise location stays unknown and the layout correction is skipped.
 
-- `no_list_price_v2` uses 49 inputs and predicts log1p of market-normalized
-  price. At inference it reverses the transformation at the snapshot index.
-  It cannot access the ask, its availability, or past ask premiums.
-- `with_list_price_v2` uses positive recorded asks for fitting. It adds ask,
-  ask per square meter, ask relative to local comparables, prior local
-  sale-to-ask ratio, adjusted ask and rounding. It predicts log sale-to-ask
-  ratio with fair loss and converts back to SEK.
+- `no_list_price_v3` uses 68 numeric inputs including size, rooms, fee,
+  floor, construction year, amenities, location, H3 support, local sales
+  and market trends. Estimate a market-adjusted comparable value and fit
+  the ratio of sale price to that value. Reduce the influence of uncertain
+  fee imputations using earlier errors. At prediction time average a known
+  fee with a supported local estimate. Apply market, neighborhood and
+  layout corrections to the raw estimate for this route only.
+- `with_list_price_v3` fits the log sale-to-ask ratio on 53 numeric inputs.
+  Compare each recorded ask with the raw physical forecast for that month.
+  Historical asking-price patterns and price endings inform a separate
+  calibration fitted on earlier bid errors. The model uses the original
+  listing attributes for this step.
+
+For months with fewer than 3,000 mature physical training rows the historical
+comparison uses the unadjusted comparable estimate. After 18 months, forward
+bid predictions and local residuals begin to accumulate. Layout calibration
+starts after 24 months. Sparse histories can skip corrections. Training
+therefore fits temporary historical models in addition to the two retained
+estimators. The API needs no training files, private scripts or extra services.
+The web form preserves municipality, room count and coordinates. For monthly
+artifacts the API passes only supplied attributes, including explicit values
+equal to schema defaults. Older tiered artifacts retain the original server defaults.
 
 The two model IDs and artifact filenames are unchanged. Automatic routing
 uses `with_list_price` only with a positive listing price. The stored training
@@ -101,7 +109,7 @@ GCS_ENABLED=false uv run evi train-production-models --data-source json \
 The optional `--tune` evaluates five parameter sets on an inner chronological
 split and reuses the winner for holdout and final fitting. Fixed parameters
 are the default. The former ensemble flag `--n-splits` is accepted and ignored.
-Explicit v1 feature-set names are rejected.
+Explicit older feature-set names are rejected. Regenerate v2 artifacts with the current trainer before using this code. Keep prior versions with their matching code for rollback.
 
 Keep joblib artifacts private. They contain location and transaction-derived
 facts for comparable searches. The context JSON contains only snapshot dates

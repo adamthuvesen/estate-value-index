@@ -46,11 +46,14 @@ The information a model saves to rebuild its inputs at prediction time. A monthl
 _Avoid_: Feature cache
 
 **Feature set**:
-The fixed inputs for a model. `no_list_price_v2` uses property, comparable and market data. `with_list_price_v2` adds six asking-price inputs. The v1 lists in `ml/features/registry.py` describe the older ensembles.
+The fixed inputs for a model. `no_list_price_v3` uses physical, comparable and market data. `with_list_price_v3` compares the ask with the same independent estimate. Older artifacts have different feature contracts.
 _Avoid_: Feature subset, feature config
 
 **Production model**:
-One of two API routes, `no_list_price` and `with_list_price`. Automatic routing picks the latter only for a positive `listing_price`. Each new artifact contains one LightGBM estimator.
+One of two API routes, `no_list_price` and `with_list_price`. Automatic routing picks the latter only for a positive `listing_price`. Both artifacts include the same physical estimator. The asking-price artifact also contains the bid estimator.
+
+**Independent estimate**:
+The sale price estimated without any asking-price inputs, before adjustments. The bid model compares this estimate to the asking price. Only the independent route applies the final market, neighborhood and layout adjustments.
 
 **Package version stamp**:
 The installed `estate-value-index` version, written to each model's metrics file as `package_version`. The API refuses a model without a matching stamp.

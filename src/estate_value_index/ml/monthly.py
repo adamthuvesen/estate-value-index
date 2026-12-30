@@ -1,16 +1,19 @@
-"""One LightGBM per route. Each training month sees the same inputs as a frozen artifact."""
+"""Monthly forward training and a shared physical estimate for both serving paths."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Iterator
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
 import pandas as pd
 from lightgbm import LGBMRegressor
 
-from estate_value_index.ml.features.comparables import CATEGORIES, LAG, ComparableSales, number
-from estate_value_index.ml.training import LGBMTrainer
+from estate_value_index.ml.adjustments import PriceAdjustments
+from estate_value_index.ml.bidding import BidPrice, bid_params
+from estate_value_index.ml.features.comparables import LAG, ComparableSales, asking_prices, number
+from estate_value_index.ml.physical import PhysicalPrice, physical_features, physical_params
 
 
 def eligible_sales(raw: pd.DataFrame, origin: pd.Timestamp) -> pd.DataFrame:
@@ -67,16 +70,46 @@ def eligible_sales(raw: pd.DataFrame, origin: pd.Timestamp) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
-def monthly_features(sales: pd.DataFrame, *, with_ask: bool = True) -> pd.DataFrame:
+def recipe(with_ask: bool, seed: int | None = None) -> dict[str, Any]:
+    params = bid_params() if with_ask else physical_params()
+    if seed is not None:
+        params["random_state"] = seed
+    return params
+
+
+def _properties_only(frame: pd.DataFrame) -> pd.DataFrame:
+    """Whitelist inputs before crossing into either valuation path."""
+    return frame.reindex(
+        columns=[
+            "living_area",
+            "rooms",
+            "floor",
+            "monthly_fee",
+            "construction_year",
+            "latitude",
+            "longitude",
+            "elevator",
+            "balcony",
+            "area",
+            "municipality",
+        ]
+    )
+
+
+def _batches(
+    sales: pd.DataFrame, *, with_ask: bool
+) -> Iterator[tuple[ComparableSales, pd.DataFrame]]:
     months = sales.sold_date.dt.to_period("M").dt.to_timestamp()
     start = months.min() + pd.DateOffset(months=6)
-    batches = []
-    for month, rows in sales.loc[months >= start].groupby(months, sort=True):
-        history = ComparableSales.before(sales, pd.Timestamp(month), with_ask=with_ask)
-        batches.append(history.transform(rows))
-    if not batches:
+    if not (months >= start).any():
         raise ValueError("Need sales after six months of comparable history")
-    return pd.concat(batches)
+    for month, rows in sales.loc[months >= start].groupby(months, sort=True):
+        snapshot = ComparableSales.before(sales, pd.Timestamp(month), with_ask=with_ask)
+        yield snapshot, snapshot.transform(rows)
+
+
+def monthly_features(sales: pd.DataFrame, *, with_ask: bool = True) -> pd.DataFrame:
+    return pd.concat([frame for _, frame in _batches(sales, with_ask=with_ask)])
 
 
 def route_features(matrix: pd.DataFrame, *, with_ask: bool) -> pd.DataFrame:
@@ -85,103 +118,177 @@ def route_features(matrix: pd.DataFrame, *, with_ask: bool) -> pd.DataFrame:
     return matrix.loc[:, ~matrix.columns.str.startswith("ask")]
 
 
-def recipe(with_ask: bool, seed: int | None = None) -> dict[str, Any]:
-    params = (
-        {
-            "objective": "fair",
-            "fair_c": 0.09,
-            "num_leaves": 26,
-            "learning_rate": 0.055,
-            "n_estimators": 520,
-            "min_child_samples": 35,
-            "reg_lambda": 5.0,
-            "colsample_bytree": 0.83,
-        }
-        if with_ask
-        else LGBMTrainer.DEFAULT_PARAMS.copy()
-    )
-    return dict(
-        params,
-        random_state=seed if seed is not None else (41 if with_ask else 42),
-        deterministic=True,
-        force_col_wise=True,
-        verbosity=-1,
-        n_jobs=2,
-    )
+@dataclass(frozen=True)
+class ForwardHistory:
+    """One chronological pass. The two forecast columns are always out of time."""
+
+    sales: pd.DataFrame
+    physical: pd.DataFrame
+    asks: pd.DataFrame
+    independent: pd.Series
+    bids: pd.Series
+
+    @classmethod
+    def build(cls, sales: pd.DataFrame, *, with_ask: bool) -> ForwardHistory:
+        rows = _properties_only(sales).assign(
+            sold_date=sales.sold_date, sold_price=sales.sold_price
+        )
+        offers = rows.assign(listing_price=asking_prices(sales)) if with_ask else rows
+        independent = pd.Series(np.nan, index=rows.index)
+        bids = independent.copy()
+        physical: list[pd.DataFrame] = []
+        asks: list[pd.DataFrame] = []
+        bid_start = rows.sold_date.min().replace(day=1) + pd.DateOffset(months=18)
+        for snapshot, matrix in _batches(offers, with_ask=with_ask):
+            month = snapshot.origin
+            past = rows.loc[rows.sold_date < month - LAG]
+            blind = replace(snapshot, premiums=None)
+            x = route_features(matrix, with_ask=False)
+            query = rows.loc[x.index]
+            batch = physical_features(pd.concat([past, query]), x, snapshot=blind)
+            # Use the comparable estimate while the first few training months mature.
+            train = _mature(physical, past.index)
+            if len(train) < 3000:
+                independent.loc[x.index] = batch.anchor
+            else:
+                model = PhysicalPrice.fit(past, train, snapshot=blind)
+                independent.loc[x.index] = model.predict(_properties_only(query), x)
+            physical.append(batch)
+            if not with_ask:
+                continue
+            current = route_features(matrix, with_ask=True)
+            if month >= bid_start and not current.empty:
+                train = _mature(asks, past.index)
+                if not train.empty:
+                    bid = BidPrice.fit(
+                        offers.loc[past.index],
+                        train,
+                        independent.loc[past.index],
+                        bids.loc[past.index],
+                        origin=month,
+                        calibrated=False,
+                    )
+                    idx = current.index
+                    bids.loc[idx] = bid.predict(
+                        offers.loc[idx].drop(columns=["sold_price", "sold_date"]),
+                        current,
+                        independent.loc[idx].to_numpy(),
+                        calibrated=False,
+                    )
+            asks.append(current)
+        return cls(
+            offers,
+            pd.concat(physical),
+            pd.concat(asks) if asks else pd.DataFrame(),
+            independent,
+            bids,
+        )
+
+    def window(self, origin: pd.Timestamp) -> TrainingWindow:
+        rows = self.sales.loc[self.sales.sold_date < origin - LAG]
+        return TrainingWindow(
+            rows,
+            origin,
+            self.physical.loc[self.physical.index.isin(rows.index)],
+            self.asks.loc[self.asks.index.isin(rows.index)],
+            self.independent.loc[rows.index],
+            self.bids.loc[rows.index],
+        )
 
 
-def _encode(matrix: pd.DataFrame, categories: dict[str, list[str]]) -> pd.DataFrame:
-    result = matrix.copy()
-    for key, values in categories.items():
-        result[key] = pd.Categorical(result[key], categories=values)
-    return result
+def _mature(batches: list[pd.DataFrame], index: pd.Index) -> pd.DataFrame:
+    if not batches:
+        return pd.DataFrame()
+    table = pd.concat(batches)
+    return table.loc[table.index.isin(index)]
+
+
+@dataclass(frozen=True)
+class TrainingWindow:
+    sales: pd.DataFrame
+    origin: pd.Timestamp
+    physical: pd.DataFrame
+    asks: pd.DataFrame
+    independent: pd.Series
+    bids: pd.Series
+
+    def fit_physical(self, params: dict[str, Any]) -> PhysicalPrice:
+        past = self.sales.drop(columns="listing_price", errors="ignore")
+        snapshot = ComparableSales.before(past, self.origin, with_ask=False)
+        return PhysicalPrice.fit(past, self.physical, snapshot=snapshot, params=params)
+
+    def fit_route(
+        self,
+        model_id: str,
+        feature_set: str,
+        physical: PhysicalPrice,
+        *,
+        with_ask: bool,
+        params: dict[str, Any],
+    ) -> MonthlyValuation:
+        if with_ask:
+            route = BidPrice.fit(
+                self.sales,
+                self.asks,
+                self.independent,
+                self.bids,
+                origin=self.origin,
+                params=params,
+            )
+            snapshot = ComparableSales.before(self.sales, self.origin, with_ask=True)
+        else:
+            past = self.sales.drop(columns="listing_price", errors="ignore")
+            route = PriceAdjustments.fit(past, self.independent, self.origin)
+            snapshot = ComparableSales.before(past, self.origin, with_ask=False)
+        return MonthlyValuation(model_id, feature_set, snapshot, physical, route)
 
 
 @dataclass(frozen=True)
 class MonthlyValuation:
+    """Both artifacts carry the same physical estimate, so each can serve independently."""
+
     model_id: str
     feature_set: str
     snapshot: ComparableSales
-    categories: dict[str, list[str]]
-    reference_index: float
-    estimator: LGBMRegressor
+    physical: PhysicalPrice
+    route: BidPrice | PriceAdjustments
+
+    @property
+    def estimator(self) -> LGBMRegressor:
+        return self.route.estimator if isinstance(self.route, BidPrice) else self.physical.estimator
 
     @property
     def model_type(self) -> str:
-        return "lightgbm_ask_ratio" if self.requires_listing_price else "lightgbm_market_normalized"
+        return "lightgbm_shared_bid" if self.requires_listing_price else "lightgbm_shared_physical"
 
     @property
     def requires_listing_price(self) -> bool:
-        return self.snapshot.premiums is not None
+        return isinstance(self.route, BidPrice)
 
     @property
     def numeric_features(self) -> list[str]:
-        return [col for col in self.estimator.feature_name_ if col not in CATEGORIES]
+        return list(self.estimator.feature_name_)
 
     @property
     def categorical_features(self) -> list[str]:
-        return list(CATEGORIES)
-
-    @classmethod
-    def fit(
-        cls,
-        model_id: str,
-        feature_set: str,
-        snapshot: ComparableSales,
-        features: pd.DataFrame,
-        sales: pd.DataFrame,
-        params: dict[str, Any],
-    ) -> MonthlyValuation:
-        rows = sales.loc[features.index]
-        if rows.empty or not (rows.sold_date < snapshot.origin - LAG).all():
-            raise ValueError("Training requires eligible rows strictly before the snapshot cutoff")
-        with_ask = snapshot.premiums is not None
-        if with_ask != ("ask" in features) or (
-            not with_ask and any(features.columns.str.startswith("ask"))
-        ):
-            raise ValueError("Features do not match asking-price route")
-        categories = {key: features[key].dropna().unique().tolist() for key in CATEGORIES}
-        x = _encode(features, categories)
-        y = rows.sold_price.to_numpy(float)
-        index = x.market_ppsqm_index.to_numpy()
-        reference = float(np.median(index))
-        target = np.log(y / x.ask.to_numpy()) if with_ask else np.log1p(y * reference / index)
-        estimator = LGBMRegressor(**params)
-        estimator.fit(x, target)
-        return cls(model_id, feature_set, snapshot, categories, reference, estimator)
+        return []
 
     def predict(self, frame: pd.DataFrame) -> np.ndarray:
-        # Bound the n x 128 neighbor arrays for offline batch consumers.
+        if frame.empty:
+            return np.empty(0)
         if len(frame) > 4096:
             return np.concatenate(
                 [self.predict(frame.iloc[i : i + 4096]) for i in range(0, len(frame), 4096)]
             )
-        if frame.empty:
-            return np.empty(0)
-        x = _encode(self.snapshot.transform(frame), self.categories)
-        if self.requires_listing_price and x.ask.isna().any():
-            raise ValueError("A positive listing_price is required")
-        p = np.asarray(self.estimator.predict(x, validate_features=True))
-        if self.requires_listing_price:
-            return np.exp(p) * x.ask.to_numpy()
-        return np.expm1(p) * (x.market_ppsqm_index.to_numpy() / self.reference_index)
+        query = _properties_only(frame.reset_index(drop=True))
+        offered = query
+        if isinstance(self.route, BidPrice):
+            prices = asking_prices(frame).reset_index(drop=True)
+            if prices.isna().any():
+                raise ValueError("A positive listing_price is required")
+            offered = query.assign(listing_price=prices)
+        matrix = self.snapshot.transform(offered)
+        independent = self.physical.predict(query, route_features(matrix, with_ask=False))
+        if isinstance(self.route, BidPrice):
+            return self.route.predict(offered, matrix, independent)
+        return self.route.predict(query, independent)

@@ -15,7 +15,6 @@ from scipy.spatial import cKDTree
 from estate_value_index.areas import normalize_area_for_model
 from estate_value_index.ml.features.market import load_sales_index
 
-CATEGORIES = ("area", "municipality", "h3_res10", "h3_res9")
 DIFFERENCES = ("fee_m2", "floor", "rooms", "construction_year")
 LAG = pd.Timedelta(days=30)
 
@@ -35,7 +34,7 @@ def asking_prices(frame: pd.DataFrame) -> pd.Series:
     return price.where(price > 0)
 
 
-def _properties(frame: pd.DataFrame) -> pd.DataFrame:
+def properties(frame: pd.DataFrame) -> pd.DataFrame:
     f = pd.DataFrame(index=frame.index)
     for col in (
         "living_area",
@@ -79,14 +78,19 @@ def _cells(f: pd.DataFrame) -> pd.Series:
     )
 
 
-def _coordinates(f: pd.DataFrame) -> np.ndarray:
+def meters(rows: pd.DataFrame) -> np.ndarray:
+    """North/east metric coordinates for radius searches without a size dimension."""
+    return np.column_stack(((rows.latitude - 59.33) * 111_200, (rows.longitude - 18) * 56_700))
+
+
+def coordinates(f: pd.DataFrame) -> np.ndarray:
     # Stockholm tangent plane, in metres. Penalize log-size mismatch in the candidate search.
     return np.column_stack(
         ((f.longitude - 18.06) * 56800, (f.latitude - 59.33) * 111200, 320 * np.log(f.living_area))
     )
 
 
-def _median(values: np.ndarray, weights: np.ndarray) -> np.ndarray:
+def weighted_median(values: np.ndarray, weights: np.ndarray) -> np.ndarray:
     order = np.argsort(values, axis=1)
     cumulative = np.take_along_axis(weights, order, 1).cumsum(1)
     position = (cumulative >= cumulative[:, -1:] * 0.5).argmax(1)
@@ -94,8 +98,15 @@ def _median(values: np.ndarray, weights: np.ndarray) -> np.ndarray:
     return values[rows, order[rows, position]]
 
 
-def _mean(values: np.ndarray, weights: np.ndarray) -> np.ndarray:
+def weighted_mean(values: np.ndarray, weights: np.ndarray) -> np.ndarray:
     return np.sum(values * weights, axis=1) / np.maximum(weights.sum(1), 1e-15)
+
+
+def neighbor_weights(
+    distance: np.ndarray, delta: np.ndarray, age: np.ndarray, near: np.ndarray
+) -> np.ndarray:
+    w = np.exp(-distance / 180 - delta / 0.22 - age / 390) * (1 + 3 * near)
+    return w / np.maximum(w.max(1)[:, None], 1e-60)
 
 
 def _group(q: pd.DataFrame, history: pd.DataFrame, key: str, prefix: str) -> None:
@@ -138,7 +149,7 @@ class ComparableSales:
         }
         if market["market_ppsqm_index"] <= 0:
             raise ValueError("Market index must be positive")
-        f = _properties(past)
+        f = properties(past)
         history = f[["living_area", "latitude", "longitude", *DIFFERENCES]].copy()
         history["age"] = (cutoff - past.sold_date).dt.days
         history["pp"] = past.sold_price / f.living_area
@@ -150,7 +161,7 @@ class ComparableSales:
             latest.market_month,
             market,
             history.reset_index(drop=True),
-            cKDTree(_coordinates(f)),
+            cKDTree(coordinates(f)),
             premiums,
         )
 
@@ -163,7 +174,7 @@ class ComparableSales:
         }
 
     def transform(self, frame: pd.DataFrame) -> pd.DataFrame:
-        q = _properties(frame)
+        q = properties(frame)
         q["building_age"] = self.origin.year - q.construction_year
         q["floor_lift"] = q.floor * (1 - q.elevator)
         q["season_sin"] = np.sin(self.origin.month * np.pi / 6)
@@ -204,7 +215,7 @@ class ComparableSales:
             for col in ("latitude", "longitude"):
                 locations = q.area.map(h.groupby("area")[col].median()).fillna(h[col].median())
                 search.loc[missing, col] = locations[missing]
-        points = _coordinates(search)
+        points = coordinates(search)
         _, j = self.tree.query(points, k=min(128, len(h)), workers=1)
         j = j.reshape(len(q), -1)
         offsets = self.tree.data[j, :2] - points[:, None, :2]
@@ -215,33 +226,32 @@ class ComparableSales:
         age = h.age.to_numpy()[j]
         pp = h.pp.to_numpy()[j]
         near = (distance < 8) & ~missing.to_numpy()[:, None]
-        w = np.exp(-distance / 180 - delta / 0.22 - age / 390) * (1 + 3 * near)
-        w = w / np.maximum(w.max(1)[:, None], 1e-60)
-        anchor = _median(pp, w)
+        w = neighbor_weights(distance, delta, age, near)
+        anchor = weighted_median(pp, w)
         q["comp"] = anchor * q.living_area
         q["local_m2"] = anchor
-        q["local_mean"] = _mean(pp, w)
-        q["local_mad"] = _median(abs(pp - anchor[:, None]), w) / anchor
+        q["local_mean"] = weighted_mean(pp, w)
+        q["local_mad"] = weighted_median(abs(pp - anchor[:, None]), w) / anchor
         q["effective_n"] = w.sum(1) ** 2 / np.maximum((w * w).sum(1), 1e-30)
         q["nearest_m"] = np.where(missing, np.nan, distance.min(1))
-        q["comp_age"] = _mean(age, w)
-        q["comp_size_ratio"] = _mean(neighbor_size, w) / q.living_area
+        q["comp_age"] = weighted_mean(age, w)
+        q["comp_size_ratio"] = weighted_mean(neighbor_size, w) / q.living_area
         for col in DIFFERENCES:
             values = h[col].to_numpy()[j]
             valid = w * np.isfinite(values)
             q["diff_" + col] = q[col] - np.where(
-                valid.sum(1) > 0, _mean(np.nan_to_num(values), valid), np.nan
+                valid.sum(1) > 0, weighted_mean(np.nan_to_num(values), valid), np.nan
             )
-        q["h3_neighbor_ppsqm"] = _median(pp, np.exp(-distance / 240 - age / 520))
-        q["same_size_ppsqm_median"] = _median(
+        q["h3_neighbor_ppsqm"] = weighted_median(pp, np.exp(-distance / 240 - age / 520))
+        q["same_size_ppsqm_median"] = weighted_median(
             pp, np.exp(-distance / 280 - delta / 0.12 - age / 730)
         )
         q["same_size_ppsqm_count"] = (delta < 0.12).sum(1)
-        q["recent_local"] = _median(pp, np.exp(-distance / 400 - delta / 0.26 - age / 110))
+        q["recent_local"] = weighted_median(pp, np.exp(-distance / 400 - delta / 0.26 - age / 110))
         if self.premiums is not None:
             ratios = self.premiums[j]
             weights = w * np.isfinite(ratios)
-            premium = _median(np.clip(np.nan_to_num(ratios, nan=0.5), 0.5, 2), weights)
+            premium = weighted_median(np.clip(np.nan_to_num(ratios, nan=0.5), 0.5, 2), weights)
             observed = self.premiums[np.isfinite(self.premiums)]
             premium[weights.sum(1) < 0.05] = np.median(observed) if observed.size else np.nan
             q["_premium"] = premium
