@@ -1,0 +1,73 @@
+"""Synthetic local sale cards only."""
+
+import pandas as pd
+import pytest
+
+from scripts.sold_replay import merge, parse
+
+
+def card(i, **updates):
+    return {
+        "url": f"https://example.invalid/{i}",
+        "date": "2026-07-14",
+        "windowStart": "2026-07-01",
+        "windowEnd": "2026-07-31",
+        "address": "Example 1",
+        "priceType": "Slutpris",
+        "priceSek": 5000000,
+        "areaM2": 50,
+        "rooms": 2,
+        "pricePerM2": 100000,
+        "floor": 1,
+        "location": "Lägenhet · Vasastan · Stockholm",
+        "buildYear": 1910,
+        "feeSekMonth": 2222,
+        "detail": {
+            "text": "Såld eller borttagen 2026-07-14\nSlutpriset blev 5 000 000 kr\nFörsta utropspriset var 4 800 000 kr\nHiss"
+        },
+        **updates,
+    }
+
+
+def export(*rows):
+    return {"listings": list(rows), "windows": [{"exported": len(rows)}]}
+
+
+def test_identity_and_late_detail():
+    df = parse(
+        export(
+            card(1),
+            card(2),
+            card(3, floor=2),
+            card(4, priceType="Sista bud"),
+            card(
+                5,
+                floor=3,
+                detail={
+                    "text": "Såld eller borttagen 2026-09-10\nSlutpriset blev 5 000 000 kr\nUtropspriset var 4 000 000 kr"
+                },
+            ),
+        )
+    )
+    assert len(df) == 4
+    assert df.repeat.sum() == 1
+    assert df.loc[0, "listing_price"] == 4800000
+    assert (
+        df.loc[4][["listing_price", "monthly_fee", "construction_year", "elevator"]]
+        .isna()
+        .to_numpy()
+        .all()
+    )
+
+
+def test_overlap_and_coordinates_use_history_only():
+    old = parse(export(card(1), card(2, address="Example 2"))).assign(latitude=59.3, longitude=18.0)
+    old.loc[1, "sold_date"] = pd.Timestamp("2026-06-25")
+    df, _ = merge(old, export(card(3), card(4, address="Example 2")))
+    assert df.loc[0, "overlap"]
+    assert df.loc[1, "add"] and not df.loc[1, "train"]
+
+
+def test_reject_inconsistent_cards():
+    with pytest.raises(ValueError, match="unit price"):
+        parse(export(card(1, pricePerM2=500)))
