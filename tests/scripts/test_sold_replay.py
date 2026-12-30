@@ -98,7 +98,7 @@ def test_snapshot_retains_unlocated_cases_for_evaluation(tmp_path):
     from scripts.sold_replay import FIELDS
 
     events = parse(export(card(1), card(2, floor=2))).assign(
-        latitude=[59.3, None], longitude=[18.0, None]
+        latitude=[59.3, float("nan")], longitude=[18.0, float("nan")]
     )
     path = install(events[FIELDS].reset_index(drop=True), tmp_path, {})
     manifest = json.loads((path.parent / "manifest.json").read_text())
