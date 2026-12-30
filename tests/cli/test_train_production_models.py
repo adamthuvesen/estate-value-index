@@ -42,6 +42,8 @@ def test_local_training_cli_requests_both_production_models(monkeypatch, tmp_pat
             str(tmp_path),
             "--as-of",
             "2026-03-01",
+            "--holdout-months",
+            "6",
             "--tune",
         ]
     )
@@ -51,6 +53,7 @@ def test_local_training_cli_requests_both_production_models(monkeypatch, tmp_pat
     assert captured["as_of"] == "2026-03-01"
     assert captured["raw_frame"] is raw_frame
     assert captured["model_dir"] == tmp_path
+    assert captured["holdout_months"] == 6
     assert captured["tune"] is True
     assert captured["approved"] is False
     assert [spec.model_id for spec in captured["specs"]] == [NO_LIST_MODEL_ID, LISTING_MODEL_ID]

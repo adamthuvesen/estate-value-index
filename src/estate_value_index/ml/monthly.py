@@ -16,6 +16,14 @@ from estate_value_index.ml.features.comparables import LAG, ComparableSales, ask
 from estate_value_index.ml.physical import PhysicalPrice, physical_features, physical_params
 
 
+def recent_window_start(rows: pd.DataFrame, months: int) -> pd.Timestamp:
+    """First day of the trailing calendar window including the newest sale month."""
+    if months < 1 or rows.empty or rows.sold_date.isna().any():
+        raise ValueError("Expected dated sales and a positive month count")
+    latest = pd.Timestamp(rows.sold_date.max()).normalize().replace(day=1)
+    return latest - pd.DateOffset(months=months - 1)
+
+
 def eligible_sales(raw: pd.DataFrame, origin: pd.Timestamp) -> pd.DataFrame:
     required = {
         "sold_date",

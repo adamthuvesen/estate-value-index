@@ -38,6 +38,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Tune one LightGBM parameter set per production model on an inner temporal holdout.",
     )
+    parser.add_argument(
+        "--holdout-months",
+        type=int,
+        help="Reserve the latest N eligible calendar months for calibration before refitting.",
+    )
     parser.add_argument("--random-state", type=int, default=None)
     parser.add_argument("--summary", type=Path, default=None)
     parser.add_argument(
@@ -56,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         listing_feature_set=args.listing_feature_set,
         n_splits=args.n_splits,
         as_of=args.as_of,
+        holdout_months=args.holdout_months,
         random_state=args.random_state,
         tune=args.tune,
         approved=args.approved,
