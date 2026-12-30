@@ -28,11 +28,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model-prefix", default=DEFAULT_MODEL_PREFIX)
     parser.add_argument("--no-list-feature-set", default=DEFAULT_NO_LIST_FEATURE_SET)
     parser.add_argument("--listing-feature-set", default=DEFAULT_LISTING_FEATURE_SET)
-    parser.add_argument("--n-splits", type=int, default=4)
+    parser.add_argument("--n-splits", type=int, default=4, help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--as-of",
+        help="Snapshot month start (YYYY-MM-01). Defaults to the current Stockholm month.",
+    )
     parser.add_argument(
         "--tune",
         action="store_true",
-        help="Tune one LightGBM parameter set per production model before fitting the ensemble.",
+        help="Tune one LightGBM parameter set per production model on an inner temporal holdout.",
     )
     parser.add_argument("--random-state", type=int, default=None)
     parser.add_argument("--summary", type=Path, default=None)
@@ -51,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         no_list_feature_set=args.no_list_feature_set,
         listing_feature_set=args.listing_feature_set,
         n_splits=args.n_splits,
+        as_of=args.as_of,
         random_state=args.random_state,
         tune=args.tune,
         approved=args.approved,
@@ -72,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
         heldout = result.metrics["heldout"]
         print(
             f"{model_id}: MAE {heldout['mae']:,.0f} SEK; "
-            f"MAPE {heldout['mape']:.2f}%; "
+            f"MAPE {heldout['mape']:.2%}; "
             f"within 10% {heldout['within_10_pct']:.2f}%"
         )
     return 0

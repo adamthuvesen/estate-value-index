@@ -50,7 +50,7 @@ one deploy path. Every step that spends or writes to production (`backfill --loa
 | Entry points | `src/estate_value_index/cli/` |
 | Ingestion | `src/estate_value_index/ingestion/` (Booli client, processing, BigQuery load and row contract, sync, geocoding) |
 | Area names | `src/estate_value_index/areas.py`: the single owner of Booli tokens, cleaned names, model keys, and display names |
-| Feature engineering and training | `src/estate_value_index/ml/` (incl. `ml/features/` with the production feature sets in `registry.py`, `ml/training_workflow/`, `ml/production_models.py` and its model stack, `ml/reference/` packaged CSVs) |
+| Feature engineering and training | `src/estate_value_index/ml/` (incl. `ml/features/` with the monthly snapshot in `comparables.py`, `ml/training_workflow/`, `ml/production_models.py`, `ml/monthly.py`, `ml/reference/` packaged CSVs) |
 | Analytics generation | `src/estate_value_index/analytics/` (web-JSON generators, their contract in `web_json.py`, and the GCS publish) |
 | Shared utilities | `src/estate_value_index/utils/` (settings, GCP client factory, GCS, BigQuery safety, JSONL reader) |
 | Prediction API | `api_server.py` |

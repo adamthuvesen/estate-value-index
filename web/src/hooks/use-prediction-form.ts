@@ -28,7 +28,8 @@ export function usePredictionForm({
       listing_id: "",
       listing_price: "",
       living_area: "",
-      rooms: "2",
+      rooms: "",
+      municipality: "",
       monthly_fee: "",
       days_on_market: "30",
       construction_year: "",
@@ -200,15 +201,10 @@ export function usePredictionForm({
     setPrediction(null);
 
     try {
-      const requestData = {
-        ...formData,
-        municipality: "Stockholm",
-      };
-
       const response = await fetch("/api/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestData),
+        body: JSON.stringify(formData),
         signal: controller.signal,
       });
 

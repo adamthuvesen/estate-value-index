@@ -73,6 +73,8 @@ def test_predict_accepts_optional_coordinates() -> None:
 
     assert response.status_code == 200
     sent_frame = mock_model.predict.call_args.args[0]
+    assert sent_frame["construction_year"].iloc[0] == 1970
+    assert sent_frame["monthly_fee"].iloc[0] == 3000
     assert sent_frame["latitude"].iloc[0] == pytest.approx(59.315)
     assert sent_frame["longitude"].iloc[0] == pytest.approx(18.07)
 
@@ -223,3 +225,33 @@ def test_health_responds_while_predicts_in_flight() -> None:
         assert predicts_in_flight > 0
 
     asyncio.run(_run())
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("with_ask", [False, True])
+def test_monthly_predict_distinguishes_omissions_from_explicit_defaults(with_ask: bool) -> None:
+    model = MagicMock(spec=api_server.MonthlyValuation)
+    model.predict.return_value = [4_500_000.0]
+    route = api_server.LISTING_MODEL if with_ask else api_server.NO_LIST_MODEL
+    payload = {"living_area": 65.0}
+    if with_ask:
+        payload["listing_price"] = 4_250_000.0
+    with TestClient(api_server.app) as client:
+        api_server.MODEL_CACHE.clear()
+        api_server.MODEL_CACHE[route] = {
+            "model": model,
+            "path": Path("dummy.joblib"),
+            "requires_listing_price": with_ask,
+        }
+        assert client.post("/predict", json=payload).status_code == 200
+        assert set(model.predict.call_args.args[0].columns) == set(payload)
+        supplied = dict(
+            payload,
+            rooms=2,
+            monthly_fee=3000,
+            construction_year=1970,
+            area="Södermalm",
+            elevator=False,
+        )
+        assert client.post("/predict", json=supplied).status_code == 200
+        assert model.predict.call_args.args[0].iloc[0].to_dict() == supplied

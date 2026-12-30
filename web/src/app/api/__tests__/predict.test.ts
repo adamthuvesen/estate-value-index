@@ -87,12 +87,21 @@ describe("/api/predict", () => {
           living_area: " 55 ",
           floor: "",
           elevator: null,
-          rooms: "2",
+          rooms: "2.5",
+          municipality: " Solna ",
+          latitude: "59.361",
+          longitude: "18.013",
         }),
       );
 
       const sent = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
-      expect(sent).toEqual({ living_area: "55", rooms: "2" });
+      expect(sent).toEqual({
+        living_area: "55",
+        rooms: "2.5",
+        municipality: "Solna",
+        latitude: "59.361",
+        longitude: "18.013",
+      });
     });
 
     it("rejects a body that is not a JSON object before calling FastAPI", async () => {

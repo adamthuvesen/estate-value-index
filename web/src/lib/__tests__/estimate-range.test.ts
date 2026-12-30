@@ -131,6 +131,28 @@ describe("estimateRangeFactorsFromArtifact", () => {
     ).toBeNull();
   });
 
+  it("uses a supplied low-price bucket up to the exact 3M boundary", () => {
+    const factors = estimateRangeFactorsFromArtifact({
+      buckets: [
+        { lower_edge: 0, upper_edge: 3_000_000, lower: 0.8, upper: 1.2 },
+        { lower_edge: 3_000_000, upper_edge: null, lower: 0.9, upper: 1.1 },
+      ],
+    });
+    if (!factors) throw new Error("Missing range factors");
+    expect(estimateRange(2_500_000, factors)).toEqual({
+      center: 2_500_000,
+      min: 2_000_000,
+      max: 3_000_000,
+    });
+    expect(estimateRange(3_000_000, factors)).toEqual({
+      center: 3_000_000,
+      min: 2_700_000,
+      max: 3_300_000,
+    });
+    expect(estimateRange(3_000_000.01, factors).max).toBe(3_400_000);
+    expect(estimateRange(2_499_999.99, factors).min).toBe(1_900_000);
+  });
+
   it("keeps the baked default in sync with the frozen eval edges", () => {
     expect(DEFAULT_ESTIMATE_RANGE_FACTORS.edges).toHaveLength(
       DEFAULT_ESTIMATE_RANGE_FACTORS.buckets.length,

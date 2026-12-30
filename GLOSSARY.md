@@ -42,15 +42,18 @@ _Avoid_: `ppsqm` in new column names, price per m2
 ## Modeling
 
 **Feature context**:
-The training-time statistics (area medians, H3 cell stats, fill values) saved with a model so inference rebuilds the same features. Class `FeatureEngineeringContext` in `ml/features/context.py`.
+The information a model saves to rebuild its inputs at prediction time. A monthly snapshot (`ComparableSales` in `ml/features/comparables.py`) freezes the eligible prior sales and market period. Older artifacts use `FeatureEngineeringContext`.
 _Avoid_: Feature cache
 
 **Feature set**:
-A named, fixed list of model inputs in `ml/features/registry.py`. Two exist: `no_list_price_v1` hides ask-price signals, and `with_list_price_v1` uses them. Each production model uses one.
+The fixed inputs for a model. `no_list_price_v3` uses physical, comparable and market data. `with_list_price_v3` compares the ask with the same independent estimate. Older artifacts have different feature contracts.
 _Avoid_: Feature subset, feature config
 
 **Production model**:
-One of two tiered LightGBM ensembles served by the API: `no_list_price` and `with_list_price`. `/predict` picks `with_list_price` only when a positive `listing_price` is given.
+One of two API routes, `no_list_price` and `with_list_price`. Automatic routing picks the latter only for a positive `listing_price`. Both artifacts include the same physical estimator. The asking-price artifact also contains the bid estimator.
+
+**Independent estimate**:
+The sale price estimated without any asking-price inputs, before adjustments. The bid model compares this estimate to the asking price. Only the independent route applies the final market, neighborhood and layout adjustments.
 
 **Package version stamp**:
 The installed `estate-value-index` version, written to each model's metrics file as `package_version`. The API refuses a model without a matching stamp.

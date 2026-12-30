@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
 
 from estate_value_index.ml import production_models
+from estate_value_index.ml.features.comparables import LAG, ComparableSales
+from estate_value_index.ml.monthly import eligible_sales, monthly_features, route_features
 from estate_value_index.ml.production_models import (
     LISTING_MODEL_ID,
     NO_LIST_MODEL_ID,
@@ -43,69 +46,143 @@ def test_listing_model_requires_listing_price_feature() -> None:
         _validate_production_spec(spec)
 
 
-def test_tuning_runs_once_per_model_and_parameters_are_reused(monkeypatch, tmp_path) -> None:
-    raw = pd.DataFrame(
+ORIGIN = pd.Timestamp("2026-01-01")
+
+
+@pytest.fixture
+def sales() -> pd.DataFrame:
+    n = 460
+    i = np.arange(n)
+    return pd.DataFrame(
         {
-            "sold_date": pd.to_datetime(["2025-01-01", "2025-02-01", "2025-03-01", "2025-04-01"]),
-            "sold_price": [4_000_000, 5_000_000, 6_000_000, 7_000_000],
+            "sold_date": pd.date_range("2024-01-01", periods=n),
+            "listing_id": i.astype(str),
+            "area": "Solna",
+            "municipality": "Solna",
+            "address": "Test 1",
+            "living_area": 45 + i % 40,
+            "latitude": 59.35 + (i % 11) * 0.001,
+            "longitude": 18.01,
+            "sold_price": 2_000_000 + 50000 * (i % 40),
+            "listing_price": np.where(i % 4 == 0, np.nan, 2_100_000 + 48000 * (i % 40)),
         }
     )
-    tuning_calls = []
-    fit_calls = []
 
-    monkeypatch.setattr(
-        production_models,
-        "filter_training_rows",
-        lambda frame, *args, **kwargs: frame,
+
+def test_eligibility_and_exact_event_duplicates(sales: pd.DataFrame) -> None:
+    other = sales.iloc[:1].assign(address=" Test   1 ", listing_id="new")
+    dirty = pd.concat(
+        [
+            sales,
+            other,
+            other.assign(sold_date=ORIGIN - LAG),
+            other.assign(latitude=np.nan),
+            other.assign(sold_date=ORIGIN, listing_id="future"),
+        ]
     )
-    monkeypatch.setattr(
-        production_models,
-        "create_temporal_holdout_split",
-        lambda frame, **kwargs: (frame.iloc[:2], frame.iloc[2:]),
+    result = eligible_sales(dirty, ORIGIN)
+    assert len(result) == len(sales)
+    assert result.sold_price.min() < 3_000_000
+    with pytest.raises(ValueError, match="month start"):
+        eligible_sales(sales, ORIGIN + pd.Timedelta(days=1))
+
+
+def test_snapshot_strict_cutoff_and_point_in_time_parity(sales: pd.DataFrame) -> None:
+    month = pd.Timestamp("2025-01-01")
+    cutoff = month - LAG
+    frozen = ComparableSales.before(sales, month, with_ask=True)
+    assert frozen.history.age.min() == 1
+    assert frozen.market_month + pd.offsets.MonthEnd() < cutoff
+    altered = sales.copy()
+    altered.loc[altered.sold_date >= cutoff, ["sold_price", "listing_price"]] = 99
+    query = sales.loc[sales.sold_date == month]
+    baseline = frozen.transform(query)
+    replay = ComparableSales.before(altered, month, with_ask=True)
+    pd.testing.assert_frame_equal(replay.transform(query), baseline)
+    batch = monthly_features(sales)
+    pd.testing.assert_frame_equal(batch.loc[query.index], baseline, check_dtype=False)
+    assert len(baseline.columns) == 55
+    assert not set(baseline) & {
+        "sold_date",
+        "sold_price",
+        "address",
+        "days_on_market",
+        "listing_id",
+        "price_per_sqm",
+    }
+    assert len(route_features(batch, with_ask=False).columns) == 49
+
+
+def test_missing_coordinates_no_ask_history_or_unseen_cell(sales: pd.DataFrame) -> None:
+    single = sales.iloc[:1]
+    snapshot = ComparableSales.before(single, ORIGIN, with_ask=False)
+    assert snapshot.premiums is None
+    assert not {"address", "listing_id", "listing_price", "sold_price"} & set(snapshot.history)
+    raw = pd.DataFrame([{"living_area": 47, "area": "Unknown", "listing_price": 900000}])
+    f = snapshot.transform(raw)
+    assert f.h3_res10.isna().all() and f.nearest_m.isna().all()
+    assert f.h3_n.item() == 0 and np.isfinite(f.comp.item())
+    assert not any(f.columns.str.startswith("ask"))
+    pd.testing.assert_frame_equal(f, snapshot.transform(raw.drop(columns="listing_price")))
+
+
+def test_tuning_runs_once_per_route_and_artifacts_serve(
+    tmp_path, monkeypatch, sales: pd.DataFrame
+) -> None:
+    calls = []
+
+    def tune(history, window, spec, params):
+        calls.append(spec.model_id)
+        assert window.sales.sold_date.max() < pd.Timestamp("2025-02-01")
+        return dict(params, n_estimators=8)
+
+    monkeypatch.setattr(production_models, "_tune", tune)
+    monkeypatch.setattr(production_models, "is_gcs_enabled", lambda: False)
+    results = production_models.train_and_persist_production_models(
+        raw_frame=sales, model_dir=tmp_path, as_of="2026-01-01", tune=True
     )
-
-    def fake_tune(frame, *, spec, random_state):
-        tuning_calls.append(spec.model_id)
-        return {"num_leaves": 20 if spec.model_id == NO_LIST_MODEL_ID else 30}
-
-    def fake_fit(frame, *, spec, lgbm_params, **kwargs):
-        fit_calls.append((spec.model_id, lgbm_params.copy()))
-
-        class Model:
-            def predict(self, test_frame):
-                return np.full(len(test_frame), 5_000_000.0)
-
-        return Model()
-
-    monkeypatch.setattr(production_models, "tune_production_hyperparameters", fake_tune)
-    monkeypatch.setattr(production_models, "fit_tiered_production_model", fake_fit)
-    monkeypatch.setattr(production_models, "prediction_metrics", lambda *args: {"mae": 1.0})
-    monkeypatch.setattr(
-        production_models,
-        "_calibration_report",
-        lambda *args, **kwargs: {"served": "uncalibrated"},
+    assert calls == [NO_LIST_MODEL_ID, LISTING_MODEL_ID]
+    for result in results.values():
+        assert result.model.estimator.n_estimators == 8
+        assert result.metrics["training_parameters"]["lightgbm"]["n_estimators"] == 8
+        assert result.metrics["data_fingerprint"]["rows"] == len(sales)
+        assert result.metrics["production_n_train"] < len(sales)
+        assert result.metrics["evaluation_snapshot"]["sold_before"] < result.metrics["test_start"]
+    query = sales.iloc[-2:].assign(area="Unseen", listing_price=3_000_000)
+    fallback = joblib.load(results[NO_LIST_MODEL_ID].artifact_paths["model"])
+    p = fallback.predict(query)
+    np.testing.assert_array_equal(
+        p, fallback.predict(query.assign(listing_price=10, sold_price=7, address="Different"))
     )
-    monkeypatch.setattr(production_models, "compute_estimate_range_factors", lambda *args: {})
-    monkeypatch.setattr(
-        production_models,
-        "_metrics_payload",
-        lambda *args, lgbm_params, tuned, **kwargs: {
-            "training_parameters": {"lightgbm": lgbm_params, "tuned": tuned}
-        },
-    )
-    monkeypatch.setattr(production_models, "persist_production_model", lambda *args, **kwargs: {})
+    np.testing.assert_array_equal(p, fallback.predict(query.drop(columns=["listing_price"])))
+    ask = results[LISTING_MODEL_ID].model
+    assert np.isfinite(ask.predict(query)).all()
+    assert ask.model_type == "lightgbm_shared_bid"
+    assert fallback.model_type == "lightgbm_shared_physical"
+    assert fallback.snapshot.premiums is None
+    assert ask.physical is results[NO_LIST_MODEL_ID].model.physical
+    assert len(ask.numeric_features) == 53
+    assert len(fallback.numeric_features) == 68
+    simple = query[["living_area", "listing_price"]]
+    for model in (fallback, ask):
+        assert np.isfinite(model.predict(simple)).all()
+        single = model.predict(query.iloc[:1])
+        np.testing.assert_allclose(single, model.predict(query)[:1])
+    with pytest.raises(ValueError, match="positive listing_price"):
+        ask.predict(query.assign(listing_price=0))
 
-    production_models.train_and_persist_production_models(
-        raw_frame=raw,
-        model_dir=tmp_path,
-        specs=production_specs(),
-        tune=True,
-    )
 
-    assert tuning_calls == [NO_LIST_MODEL_ID, LISTING_MODEL_ID]
-    assert fit_calls == [
-        (NO_LIST_MODEL_ID, {"num_leaves": 20}),
-        (NO_LIST_MODEL_ID, {"num_leaves": 20}),
-        (LISTING_MODEL_ID, {"num_leaves": 30}),
-        (LISTING_MODEL_ID, {"num_leaves": 30}),
-    ]
+def test_no_ask_matrix_is_independent_of_all_asks(sales: pd.DataFrame) -> None:
+    both = monthly_features(sales)
+    hidden = monthly_features(sales.drop(columns="listing_price"), with_ask=False)
+    pd.testing.assert_frame_equal(route_features(both, with_ask=False), hidden)
+    assert route_features(both, with_ask=True).ask.gt(0).all()
+
+
+def test_duplicate_is_chosen_before_coordinate_filter(sales: pd.DataFrame) -> None:
+    event = sales.iloc[:1]
+    raw = pd.concat([event.assign(latitude=np.nan), event.assign(listing_id="z"), sales.iloc[1:]])
+    assert len(eligible_sales(raw, ORIGIN)) == len(sales) - 1
+    # Without a known address, distinct listings at the same price must remain distinct.
+    unknown = pd.concat([event, event, event.assign(listing_id="z")]).drop(columns="address")
+    assert len(eligible_sales(unknown, ORIGIN)) == 2

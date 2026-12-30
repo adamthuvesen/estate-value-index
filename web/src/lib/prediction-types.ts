@@ -11,6 +11,7 @@ export interface PredictionInput {
   construction_year: string;
   property_type: string;
   area: string;
+  municipality: string;
   model: string;
   floor: string;
   elevator: string;

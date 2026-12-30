@@ -90,6 +90,17 @@ describe("POST /api/fetch-listing", () => {
     expect(getValueAnalysisData).not.toHaveBeenCalled();
   });
 
+  it.each(["Solna", ""])(
+    "preserves the source municipality %p or leaves it unknown",
+    async (municipality) => {
+      getValueAnalysisData.mockResolvedValue({
+        properties: [property({ municipality, rooms: 2.5 })],
+      });
+      const res = await POST(makeRequest({ url: VALID_URL }));
+      expect(await res.json()).toMatchObject({ municipality: municipality || null, rooms: 2.5 });
+    },
+  );
+
   it("prefills from the dataset when the listing is present", async () => {
     getValueAnalysisData.mockResolvedValue({ properties: [property()] });
 

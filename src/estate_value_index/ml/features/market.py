@@ -124,7 +124,7 @@ def _load_market_table() -> pd.DataFrame:
         _load_interest_rates(),
         _load_ki_indicators(),
         _load_gdp(),
-        _load_sales_index(),
+        load_sales_index(),
     ]
     frames = [frame for frame in frames if not frame.empty]
     if not frames:
@@ -218,7 +218,7 @@ def _load_gdp() -> pd.DataFrame:
     return gdp[["market_month", "market_gdp_growth"]].dropna(subset=["market_month"])
 
 
-def _load_sales_index() -> pd.DataFrame:
+def load_sales_index() -> pd.DataFrame:
     path = ECONOMY_DIR / "sales_data_48_months.csv"
     if not path.exists():
         return pd.DataFrame()
