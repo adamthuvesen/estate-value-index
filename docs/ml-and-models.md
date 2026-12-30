@@ -114,3 +114,20 @@ Explicit older feature-set names are rejected. Regenerate v2 artifacts with the 
 Keep joblib artifacts private. They contain location and transaction-derived
 facts for comparable searches. The context JSON contains only snapshot dates
 and support counts. Inspect the sales cutoff and market month before use.
+
+## Local sales workflow
+
+Run `just eval-local` for the monthly replay, then `just train-local` for local model fits.
+The replay writes aggregate metrics to `docs/internal/evaluation.json`. Both routes use the same private
+`../estate-value-index-data/sales/current/training.json` snapshot. The command
+disables GCS, keeps the normal monthly cutoff, and writes under
+`docs/internal/local-models`. The unqualified cloud training command has
+different defaults. Do not mix active listings or earlier exports into this file.
+
+The snapshot is prepared once from the audited sources. On the machine with
+the private source files and checksum list, `just rebuild-local-sales` verifies
+the inputs, runs the merge and advances the current pointer after validation.
+For a new period, audit identity, filters, coverage and event dates before
+updating the source list and merge rules. Keep previous versions for rollback.
+The source batch identifies evaluation cases. Both routes whitelist their
+inputs. Sales without reliable coordinates participate only in evaluation.

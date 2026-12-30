@@ -71,3 +71,36 @@ def test_overlap_and_coordinates_use_history_only():
 def test_reject_inconsistent_cards():
     with pytest.raises(ValueError, match="unit price"):
         parse(export(card(1, pricePerM2=500)))
+
+
+def test_snapshot_keeps_simultaneous_units_and_rejects_corruption(tmp_path):
+    import json
+
+    from scripts.local_sales import install
+    from scripts.sold_replay import FIELDS
+
+    events = parse(export(card(1), card(2, floor=2))).assign(latitude=59.3, longitude=18.0)
+    sales = events[FIELDS].sort_values("listing_id").reset_index(drop=True)
+    path = install(sales, tmp_path, {})
+    records = json.loads(path.read_bytes())
+    assert len(records) == 2
+    assert "address" not in records[0]
+    assert install(sales, tmp_path, {}) == path
+    path.write_text("[]")
+    with pytest.raises(ValueError, match="does not match"):
+        install(sales, tmp_path, {})
+
+
+def test_snapshot_retains_unlocated_cases_for_evaluation(tmp_path):
+    import json
+
+    from scripts.local_sales import install
+    from scripts.sold_replay import FIELDS
+
+    events = parse(export(card(1), card(2, floor=2))).assign(
+        latitude=[59.3, None], longitude=[18.0, None]
+    )
+    path = install(events[FIELDS].reset_index(drop=True), tmp_path, {})
+    manifest = json.loads((path.parent / "manifest.json").read_text())
+    assert manifest["rows"] == 2
+    assert manifest["training_candidates"] == 1

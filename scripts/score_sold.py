@@ -1,7 +1,7 @@
 """Score identical monthly queries using the production recipe. Local trusted files only."""
 
+import json
 import os
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +9,7 @@ import pandas as pd
 
 from estate_value_index.ml import monthly as v
 from estate_value_index.ml.production_models import production_specs
+from scripts.local_sales import current_file, digest
 
 OUT = Path("docs/internal")
 INPUTS = [
@@ -59,38 +60,62 @@ def predict(history: v.ForwardHistory, query: pd.DataFrame, origin: pd.Timestamp
     return result
 
 
-def score(name: str, history: v.ForwardHistory) -> None:
-    fresh = pd.read_pickle(OUT / "fresh.pkl")
-    queries = fresh.loc[fresh["add"]].copy()
-    if name == "original":
-        old = history.sales
-        hist = old.loc[(old.sold_date >= "2025-07-01") & (old.sold_date < "2026-07-01")]
-        queries = pd.concat([queries, hist.set_axis(-hist.index - 1)])
+def metrics(sample: pd.DataFrame, column: str = "routed") -> dict[str, float]:
+    error = (sample[column] - sample.sold_price).abs()
+    fraction = error / sample.sold_price
+    return {
+        "n": len(sample),
+        "mae_sek": round(float(error.mean())),
+        "mdape_pct": round(float(fraction.median() * 100), 3),
+        "within_10_pct": round(float(fraction.le(0.1).mean() * 100), 2),
+    }
+
+
+def evaluate(raw: pd.DataFrame) -> dict[str, dict[str, float]]:
+    raw["sold_date"] = pd.to_datetime(raw.sold_date)
+    queries = raw.loc[raw.source_batch.eq("h2")]
+    if queries.empty:
+        raise ValueError("No H2 evaluation cases")
+    # December is the last origin. Its holdout and immature sales never enter history.
+    last = queries.sold_date.max().replace(day=1)
+    sales = v.eligible_sales(raw, last)
+    history = v.ForwardHistory.build(sales, with_ask=True)
     forecasts = []
+    summary = {}
     for month, batch in queries.groupby(queries.sold_date.dt.to_period("M"), sort=True):
         result = predict(history, batch, month.to_timestamp())
         forecasts.append(result)
-        print(name, month, len(batch), result.n_train.iloc[0], result.market.iloc[0], flush=True)
-    predictions = pd.concat(forecasts)
-    predictions.to_pickle(OUT / (name + ".scores"))
-    recent = predictions.loc[predictions.index >= 0]
+        summary[str(month)] = metrics(result)
+        print(month, len(batch), result.n_train.iloc[0], flush=True)
+    recent = pd.concat(forecasts)
+    if not recent.index.sort_values().equals(queries.index.sort_values()):
+        raise ValueError("Holdout membership mismatch")
+    summary["overall"] = metrics(recent)
+    summary["all_asks_hidden"] = metrics(recent, "blind")
     for label, sample in [
-        ("H2", recent),
-        ("recorded ask", recent.loc[recent.ask.notna()]),
-        ("missing ask", recent.loc[recent.ask.isna()]),
+        ("recorded_ask", recent.loc[recent.ask.notna()]),
+        ("missing_ask", recent.loc[recent.ask.isna()]),
+        ("missing_coordinates", recent.loc[recent.latitude.isna()]),
+        (
+            "inner",
+            recent.loc[
+                recent.municipality.eq("Stockholm")
+                & recent.area.str.contains(
+                    "Kungsholmen|Södermalm|Vasastan|Östermalm|Norrmalm|Gärdet", case=False
+                )
+            ],
+        ),
     ]:
-        if sample.empty:
-            continue
-        error = (sample.routed - sample.sold_price).abs()
-        fraction = error / sample.sold_price
-        print(
-            f"{name} {label} n={len(sample)} MAE={error.mean():,.0f} SEK "
-            f"MdAPE={fraction.median():.2%} within10={fraction.le(0.1).mean():.2%}"
-        )
+        if not sample.empty:
+            summary[label] = metrics(sample)
+    return summary
 
 
 if __name__ == "__main__":
     os.umask(0o077)
-    for variant in sys.argv[1:] or ["original", "expanded"]:
-        sales = pd.read_pickle(OUT / (variant + ".pkl"))
-        score(variant, v.ForwardHistory.build(sales, with_ask=True))
+    path = current_file()
+    results = evaluate(pd.DataFrame(json.loads(path.read_bytes())))
+    OUT.mkdir(parents=True, exist_ok=True)
+    report = json.dumps({"sha256": digest(path), "metrics": results}, indent=2)
+    (OUT / "evaluation.json").write_text(report + "\n")
+    print(report)

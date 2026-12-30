@@ -1,14 +1,6 @@
-"""Offline replay of a local sold export against a previously eligible archive.
+"""Normalize and reconcile the two local sold sources for scripts.local_sales."""
 
-Run from repository root with uv run python scripts/sold_replay.py OLD.jsonl NEW.json.
-Writes private tables under docs/internal. Never imports current listings.
-"""
-
-import json
-import os
 import re
-import sys
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -16,7 +8,6 @@ import pandas as pd
 from estate_value_index.areas import clean_area_name
 from estate_value_index.ml import monthly as v
 
-OUT = Path("docs/internal")
 FIELDS = [
     "listing_id",
     "sold_date",
@@ -138,21 +129,3 @@ def merge(old: pd.DataFrame, payload: dict[str, Any]) -> tuple[pd.DataFrame, pd.
     expanded = pd.concat([old, new.loc[new.train, FIELDS]], ignore_index=True)
     expanded = expanded.sort_values(["sold_date", "listing_id"]).reset_index(drop=True)
     return new, expanded
-
-
-if __name__ == "__main__":
-    os.umask(0o077)
-    OUT.mkdir(parents=True, exist_ok=True)
-    with sys.stdin if sys.argv[1] == "-" else Path(sys.argv[1]).open() as source:
-        original = v.eligible_sales(
-            pd.DataFrame.from_records((json.loads(line) for line in source), columns=FIELDS),
-            pd.Timestamp("2026-09-01"),
-        )
-    payload = json.loads(Path(sys.argv[2]).read_bytes())
-    if original.sold_date.max() > pd.Timestamp("2026-07-06"):
-        raise ValueError("Expected the July 6 baseline archive")
-    fresh, combined = merge(original, payload)
-    if not fresh.sold_date.between("2026-07-01", "2026-12-31").all():
-        raise ValueError("Expected H2 2026 sales")
-    for name, table in [("original", original), ("fresh", fresh), ("expanded", combined)]:
-        table.to_pickle(OUT / (name + ".pkl"))
