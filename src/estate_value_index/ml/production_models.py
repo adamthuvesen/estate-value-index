@@ -22,6 +22,7 @@ import pandas as pd
 from estate_value_index.ml.constants import TRAINING_TEST_SIZE
 from estate_value_index.ml.data_fingerprint import fingerprint_training_frame
 from estate_value_index.ml.estimate_range_factors import compute_estimate_range_factors
+from estate_value_index.ml.features.comparables import LAG
 
 # Existing joblib files resolve this symbol by its original module path.
 from estate_value_index.ml.legacy_valuation import TieredProductionModel as TieredProductionModel
@@ -30,6 +31,7 @@ from estate_value_index.ml.monthly import (
     MonthlyValuation,
     TrainingWindow,
     eligible_sales,
+    recent_window_start,
     recipe,
 )
 from estate_value_index.ml.residual_calibration import prediction_metrics
@@ -124,6 +126,7 @@ def train_from_data_source(
     listing_feature_set: str = DEFAULT_LISTING_FEATURE_SET,
     n_splits: int = 4,
     as_of: str | None = None,
+    holdout_months: int | None = None,
     random_state: int | None = None,
     tune: bool = False,
     approved: bool = False,
@@ -144,6 +147,7 @@ def train_from_data_source(
         specs=specs,
         n_splits=n_splits,
         as_of=as_of,
+        holdout_months=holdout_months,
         random_state=random_state,
         tune=tune,
         approved=approved,
@@ -159,6 +163,7 @@ def train_and_persist_production_models(
     specs: tuple[ProductionModelSpec, ...] | None = None,
     n_splits: int = 4,
     as_of: str | None = None,
+    holdout_months: int | None = None,
     random_state: int | None = None,
     tune: bool = False,
     approved: bool = False,
@@ -186,7 +191,13 @@ def train_and_persist_production_models(
     history = ForwardHistory.build(
         sales, with_ask=any(s.requires_listing_price for s in resolved_specs)
     )
-    evaluation_origin = _holdout_month(sales.loc[history.physical.index])
+    evaluation_origin = (
+        recent_window_start(sales, holdout_months)
+        if holdout_months is not None
+        else _holdout_month(sales.loc[history.physical.index])
+    )
+    if not (sales.loc[history.physical.index, "sold_date"] < evaluation_origin - LAG).any():
+        raise ValueError("Not enough earlier sales for the requested holdout")
     evaluation_window = history.window(evaluation_origin)
     production_window = history.window(origin)
     results: dict[str, ProductionTrainingResult] = {}

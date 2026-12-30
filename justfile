@@ -82,7 +82,7 @@ slow:
 
 # Local CPU training only. Keep the two artifacts separate from serving.
 train-local:
-    umask 077 && file=$(uv run --offline --no-sync python -c "from scripts.local_sales import current_file; print(current_file())") && GCS_ENABLED=false uv run --offline --no-sync evi train-production-models --data-source json --data-file "$file" --model-dir docs/internal/local-models --summary docs/internal/local-models/summary.json
+    umask 077 && file=$(uv run --offline --no-sync python -c "from scripts.local_sales import current_file; print(current_file())") && GCS_ENABLED=false OMP_NUM_THREADS=2 uv run --offline --no-sync evi train-production-models --holdout-months 6 --data-source json --data-file "$file" --model-dir docs/internal/local-models --summary docs/internal/local-models/summary.json
 
 # Rebuild from the two pinned source files kept outside the git checkout.
 rebuild-local-sales:
@@ -91,4 +91,4 @@ rebuild-local-sales:
 
 # Run the fixed chronological replay on the same local sales snapshot.
 eval-local:
-    GCS_ENABLED=false uv run --offline --no-sync python -m scripts.score_sold
+    GCS_ENABLED=false OMP_NUM_THREADS=2 uv run --offline --no-sync python -m scripts.score_sold

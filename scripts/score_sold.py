@@ -71,12 +71,14 @@ def metrics(sample: pd.DataFrame, column: str = "routed") -> dict[str, float]:
     }
 
 
+def recent_sales(raw: pd.DataFrame, months: int = 6) -> pd.DataFrame:
+    start = v.recent_window_start(raw, months)
+    return raw.loc[raw.sold_date.ge(start)]
+
+
 def evaluate(raw: pd.DataFrame) -> dict[str, dict[str, float]]:
-    raw["sold_date"] = pd.to_datetime(raw.sold_date)
-    queries = raw.loc[raw.source_batch.eq("h2")]
-    if queries.empty:
-        raise ValueError("No H2 evaluation cases")
-    # December is the last origin. Its holdout and immature sales never enter history.
+    raw["sold_date"] = pd.to_datetime(raw.sold_date).dt.normalize()
+    queries = recent_sales(raw)
     last = queries.sold_date.max().replace(day=1)
     sales = v.eligible_sales(raw, last)
     history = v.ForwardHistory.build(sales, with_ask=True)
@@ -85,7 +87,7 @@ def evaluate(raw: pd.DataFrame) -> dict[str, dict[str, float]]:
     for month, batch in queries.groupby(queries.sold_date.dt.to_period("M"), sort=True):
         result = predict(history, batch, month.to_timestamp())
         forecasts.append(result)
-        summary[str(month)] = metrics(result)
+        summary[str(month)] = {**metrics(result), "history_rows": int(result.n_train.iloc[0])}
         print(month, len(batch), result.n_train.iloc[0], flush=True)
     recent = pd.concat(forecasts)
     if not recent.index.sort_values().equals(queries.index.sort_values()):

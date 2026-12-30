@@ -77,34 +77,29 @@ def main() -> None:
     os.umask(0o077)
     from scripts.sold_replay import FIELDS, merge
 
-    old = SOURCES / "through-20260706.jsonl"
-    new = SOURCES / "h2-20261230.json"
-    with old.open() as source:
-        original = eligible_sales(
-            pd.DataFrame.from_records((json.loads(line) for line in source), columns=FIELDS),
-            pd.Timestamp("2026-09-01"),
+    # The checksum list identifies input files. Export dates never define cohorts.
+    inputs = [
+        Path(line.split(maxsplit=1)[1])
+        for line in (SOURCES / "inputs.sha256").read_text().splitlines()
+        if line.strip()
+    ]
+    archives = [p for p in inputs if p.suffix == ".jsonl"]
+    exports = [p for p in inputs if p.suffix == ".json"]
+    if len(archives) != 1 or len(exports) + 1 != len(inputs):
+        raise ValueError("Expected one JSONL archive and zero or more sold JSON exports")
+    with archives[0].open() as source:
+        raw = pd.DataFrame.from_records((json.loads(line) for line in source), columns=FIELDS)
+    latest = pd.to_datetime(raw.sold_date, errors="coerce").max()
+    # Normalize the entire archive. The actual lag is applied at each fitting origin.
+    combined = eligible_sales(raw, latest.replace(day=1) + pd.DateOffset(months=3))
+    for path in exports:
+        fresh, _ = merge(combined, json.loads(path.read_bytes()))
+        combined = (
+            pd.concat([combined, fresh.loc[fresh["add"], FIELDS]], ignore_index=True)
+            .sort_values(["sold_date", "listing_id"])
+            .reset_index(drop=True)
         )
-    if original.sold_date.max() > pd.Timestamp("2026-07-06"):
-        raise ValueError("Expected the July 6 baseline archive")
-    fresh, candidates = merge(original, json.loads(new.read_bytes()))
-    if not fresh.sold_date.between("2026-07-01", "2026-12-31").all():
-        raise ValueError("Expected H2 2026 sales")
-    # Keep unmatched addresses as evaluation cases. eligible_sales removes them for fits.
-    combined = (
-        pd.concat(
-            [
-                original.assign(source_batch="archive"),
-                fresh.loc[fresh["add"], FIELDS].assign(source_batch="h2"),
-            ],
-            ignore_index=True,
-        )
-        .sort_values(["sold_date", "listing_id"])
-        .reset_index(drop=True)
-    )
-    pd.testing.assert_frame_equal(
-        combined.loc[combined.latitude.notna(), FIELDS].reset_index(drop=True), candidates
-    )
-    print(install(combined, ROOT, {old.name: digest(old), new.name: digest(new)}))
+    print(install(combined, ROOT, {path.name: digest(path) for path in inputs}))
 
 
 if __name__ == "__main__":

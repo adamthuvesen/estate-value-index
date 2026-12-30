@@ -104,3 +104,19 @@ def test_snapshot_retains_unlocated_cases_for_evaluation(tmp_path):
     manifest = json.loads((path.parent / "manifest.json").read_text())
     assert manifest["rows"] == 2
     assert manifest["training_candidates"] == 1
+
+
+def test_recent_window_follows_dates_across_years_and_ignores_origin():
+    from scripts.score_sold import recent_sales
+
+    rows = pd.DataFrame(
+        {
+            "sold_date": pd.to_datetime(["2027-02-02", "2026-08-31", "2026-09-01", "2026-09-01"]),
+            "source_batch": ["a", "b", "a", "b"],
+        }
+    )
+    assert recent_sales(rows).index.tolist() == [0, 2, 3]
+    rows.loc[0, "sold_date"] = pd.Timestamp("2027-03-01")
+    assert recent_sales(rows.drop(columns="source_batch")).index.tolist() == [0]
+    with pytest.raises(ValueError):
+        recent_sales(rows, 0)

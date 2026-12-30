@@ -67,7 +67,7 @@ uses `with_list_price` only with a positive listing price. The stored training
 fingerprint covers eligible history, including warmup. `production_n_train`
 counts fitted examples after route selection. `features_used` preserves model order.
 
-Holdout evaluation freezes one model and snapshot at the month containing
+By default, holdout evaluation freezes one model and snapshot at the month containing
 the 80% split of post-warmup rows. Both routes use that month and exclude
 the preceding 30 days. Estimate range factors come from this holdout.
 New fits give predicted prices below 3 million SEK a separate bucket.
@@ -129,5 +129,11 @@ the private source files and checksum list, `just rebuild-local-sales` verifies
 the inputs, runs the merge and advances the current pointer after validation.
 For a new period, audit identity, filters, coverage and event dates before
 updating the source list and merge rules. Keep previous versions for rollback.
-The source batch identifies evaluation cases. Both routes whitelist their
-inputs. Sales without reliable coordinates participate only in evaluation.
+The local commands split exclusively by sale date. Evaluation scores every
+sale in the latest six calendar months, including the newest partial month.
+Each monthly fit uses sales strictly before the first minus 30 days.
+Training applies the same lag to the current Stockholm month. Its
+`--holdout-months 6` reserves the latest six eligible months for a single
+calibration holdout before refitting on all eligible sales. Use the rolling
+replay for accuracy reporting. Sales without reliable coordinates participate
+only in evaluation. Source file names and checksums stay in the manifest.
