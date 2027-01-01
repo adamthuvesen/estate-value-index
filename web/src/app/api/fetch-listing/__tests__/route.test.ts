@@ -110,6 +110,7 @@ describe("POST /api/fetch-listing", () => {
     const body = await res.json();
     expect(body).toMatchObject({
       listing_id: "123",
+      address: "Testgatan 1",
       listing_price: 3_900_000,
       living_area: 54,
       rooms: 2,
@@ -144,4 +145,24 @@ describe("POST /api/fetch-listing", () => {
     const body = (await res.json()) as { error: string };
     expect(body.error.toLowerCase()).toContain("manually");
   });
+});
+
+test("chooses the latest sale only within the requested URL namespace", async () => {
+  const url = "https://www.booli.se/bostad/123";
+  getValueAnalysisData.mockResolvedValue({
+    properties: [property(), property({ url, sold_date: "2024-01-01", living_area: 40 })],
+  });
+  expect(await (await POST(makeRequest({ url }))).json()).toMatchObject({
+    living_area: 40,
+    source_url: url,
+  });
+  getValueAnalysisData.mockResolvedValue({ properties: [property()] });
+  expect((await POST(makeRequest({ url }))).status).toBe(404);
+});
+
+test("an archive that discarded URL namespaces cannot prefill a pasted URL", async () => {
+  getValueAnalysisData.mockResolvedValue({ properties: [property({ url: null })] });
+  const result = await POST(makeRequest({ url: VALID_URL }));
+  expect(result.status).toBe(404);
+  expect(await result.json()).not.toHaveProperty("address");
 });

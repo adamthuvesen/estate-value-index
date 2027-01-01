@@ -1,31 +1,24 @@
 import type { EstimateRangeFactors } from "./estimate-range";
-import type { PredictionRequest } from "./generated/api-types";
+import type { PredictionRequest, PredictionResponse } from "./generated/api-types";
 
-export interface PredictionInput {
+// Forms keep blanks distinct from zero. Only the local catalogue owns identity and address lookup.
+type Fields = Omit<PredictionRequest, "address" | "model">;
+export type PredictionInput = Record<keyof Fields, string> & {
+  model: NonNullable<PredictionRequest["model"]>;
+  listing_url?: string;
   listing_id: string;
-  listing_price: string;
-  living_area: string;
-  rooms: string;
-  monthly_fee: string;
-  days_on_market: string;
-  construction_year: string;
-  property_type: string;
-  area: string;
-  municipality: string;
-  model: string;
-  floor: string;
-  elevator: string;
-  balcony: string;
-  latitude: string;
-  longitude: string;
-}
+};
 
 /** The request FastAPI scored, after its validation and defaults. */
 export type PredictionPayload = PredictionRequest;
 
-export interface PredictionResult {
+export type ValuationInsights = NonNullable<PredictionResponse["valuation_insights"]>;
+
+export interface PredictionResult extends Omit<
+  PredictionResponse,
+  "input" | "estimate_range_factors"
+> {
   listing_id: string;
-  predicted_price: number;
   rounded_predicted_price: number;
   price_range_min: number;
   price_range_max: number;
@@ -35,32 +28,16 @@ export interface PredictionResult {
   input_data: PredictionPayload;
   confidence: string;
   timestamp: string;
-  model_used?: string;
-  model_id?: string;
-  model_type?: string;
-  requires_listing_price?: boolean;
-  status?: string;
 }
 
-export interface ListingPrefillResponse {
+export type ListingPrefillResponse = {
+  [K in keyof Fields]?: Fields[K] | null;
+} & {
+  address?: string | null;
   listing_id?: string;
-  listing_price?: number | null;
-  living_area?: number | null;
-  rooms?: number | null;
-  monthly_fee?: number | null;
-  days_on_market?: number | null;
-  construction_year?: number | null;
-  property_type?: string | null;
-  municipality?: string | null;
-  area?: string | null;
-  floor?: number | null;
-  elevator?: boolean | null;
-  balcony?: boolean | null;
-  latitude?: number | null;
-  longitude?: number | null;
   source_url?: string;
   error?: string;
-}
+};
 
 export interface SampleListing {
   name: string;

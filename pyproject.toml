@@ -61,21 +61,14 @@ ml = [
 # Development dependencies
 # `[dev]` pulls in every extra needed to actually run the test suite, so a
 # fresh worktree can `uv pip install -e ".[dev]"` and have pytest collect
-# without chasing ad-hoc deps (matplotlib, seaborn, geopy, etc.).
+# without chasing ad-hoc deps.
 dev = [
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
     "pytest-mock>=3.11.0",
     "pre-commit>=4.0.0",
     "httpx>=0.28.1",
-    "estate-value-index[ml,viz,geo,analysis]",
-]
-
-# Visualization dependencies
-viz = [
-    "matplotlib>=3.7.0",
-    "seaborn>=0.12.0",
-    "statsmodels>=0.14.0",
+    "estate-value-index[ml,geo,analysis]",
 ]
 
 # Analysis extras: scipy for value analysis; pyarrow for Arrow-backed BigQuery results
@@ -92,7 +85,7 @@ geo = [
 
 # All optional dependencies
 all = [
-    "estate-value-index[ml,dev,viz,analysis,geo]",
+    "estate-value-index[ml,dev,analysis,geo]",
 ]
 
 [dependency-groups]
@@ -103,7 +96,6 @@ dev = [
     "ruff==0.17.4",
     "scipy-stubs==1.18.1.1",
     "types-requests==2.33.0.20261030",
-    "types-seaborn==0.13.2.20261107",
 ]
 
 [project.scripts]

@@ -34,8 +34,8 @@ from estate_value_index.ml.monthly import (
     recent_window_start,
     recipe,
 )
-from estate_value_index.ml.residual_calibration import prediction_metrics
 from estate_value_index.ml.training_workflow.data import load_training_dataframe
+from estate_value_index.ml.training_workflow.metrics import prediction_metrics
 from estate_value_index.model_artifacts import (
     DEFAULT_MODEL_PREFIX,
     LISTING_MODEL_ID,

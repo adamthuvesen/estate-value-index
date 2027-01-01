@@ -93,6 +93,7 @@ self-matches. Never use them for accuracy reporting.
 - General ML changes: `uv run pytest tests/ml tests/test_training.py tests/test_features.py`
 - Leakage-sensitive changes: `uv run pytest tests/ml/test_temporal_leakage.py`
 - Model serving/integrity: `uv run pytest tests/api/test_model_integrity.py tests/test_api_server.py`
+- Validate an existing model pair offline with `RUN_MODEL_REGRESSION=1 EVI_TEST_MODEL_DIR=/path/to/models uv run --no-sync pytest -q --no-cov tests/test_model_regression.py`. This checks saved metrics and artifact integrity. Measuring a new cohort needs a separate replay.
 - Real train and serve on synthetic data: `just verify train serve`
 
 ## Reproducible monthly refit

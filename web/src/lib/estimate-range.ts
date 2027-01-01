@@ -1,3 +1,4 @@
+import type { EstimateRangeBucket } from "./generated/api-types";
 import { formatNumber } from "./format";
 
 export interface EstimateRange {
@@ -21,7 +22,18 @@ export interface EstimateRangeFactors {
   buckets: BucketFactor[];
 }
 
-const STEP = 100_000;
+export const PRICE_RANGE_STEP = 100_000;
+
+export function absoluteRange(
+  price: number,
+  { lower, upper }: { lower: number; upper: number },
+): EstimateRange {
+  return {
+    min: Math.floor(lower / PRICE_RANGE_STEP) * PRICE_RANGE_STEP,
+    max: Math.ceil(upper / PRICE_RANGE_STEP) * PRICE_RANGE_STEP,
+    center: Math.round(price / PRICE_RANGE_STEP) * PRICE_RANGE_STEP,
+  };
+}
 
 /**
  * Empirical q35/q65 factors of actual/predicted per predicted-price bucket,
@@ -62,7 +74,7 @@ function lookupBucket(predicted: number, factors: EstimateRangeFactors): BucketF
 // A product such as 3,000,000 × 1.1 can land a fraction of an öre above
 // an exact step. Remove only floating-point noise before rounding outwards.
 function steps(price: number, factor: number): number {
-  const value = (price * factor) / STEP;
+  const value = (price * factor) / PRICE_RANGE_STEP;
   const nearest = Math.round(value);
   return Math.abs(value - nearest) <= 2 * Number.EPSILON * Math.abs(value) ? nearest : value;
 }
@@ -78,22 +90,15 @@ export function estimateRange(
   predicted: number,
   factors: EstimateRangeFactors = DEFAULT_ESTIMATE_RANGE_FACTORS,
 ): EstimateRange {
-  const center = Math.round(predicted / STEP) * STEP;
+  const center = Math.round(predicted / PRICE_RANGE_STEP) * PRICE_RANGE_STEP;
   const { lower, upper } = lookupBucket(predicted, factors);
-  const min = Math.floor(steps(predicted, lower)) * STEP;
-  const max = Math.ceil(steps(predicted, upper)) * STEP;
+  const min = Math.floor(steps(predicted, lower)) * PRICE_RANGE_STEP;
+  const max = Math.ceil(steps(predicted, upper)) * PRICE_RANGE_STEP;
   return { center, min, max };
 }
 
 export function formatEstimateRange(range: EstimateRange): string {
   return `${formatNumber(range.min)} – ${formatNumber(range.max)} kr`;
-}
-
-interface ArtifactBucket {
-  lower_edge: number | null;
-  upper_edge: number | null;
-  lower: number;
-  upper: number;
 }
 
 /**
@@ -108,11 +113,14 @@ export function estimateRangeFactorsFromArtifact(raw: unknown): EstimateRangeFac
 
   const edges: number[] = [];
   const buckets: BucketFactor[] = [];
-  for (const entry of rawBuckets as ArtifactBucket[]) {
+  for (const entry of rawBuckets as EstimateRangeBucket[]) {
     if (
       typeof entry?.lower_edge !== "number" ||
       typeof entry?.lower !== "number" ||
       typeof entry?.upper !== "number" ||
+      !Number.isFinite(entry.lower_edge) ||
+      entry.lower <= 0 ||
+      entry.upper <= entry.lower ||
       !Number.isFinite(entry.lower) ||
       !Number.isFinite(entry.upper)
     ) {

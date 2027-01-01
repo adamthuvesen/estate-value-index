@@ -8,7 +8,6 @@ is a thin argparse shell over `generate_area_statistics`.
 import argparse
 from pathlib import Path
 
-from estate_value_index.analytics.area_statistics import generate_area_statistics
 from estate_value_index.utils.settings import get_settings
 
 
@@ -38,6 +37,8 @@ def main(argv: list[str] | None = None, *, args: argparse.Namespace | None = Non
             "--output", type=str, default=None, help="Output path for area_statistics.json"
         )
         args = parser.parse_args(argv)
+
+    from estate_value_index.analytics.area_statistics import generate_area_statistics
 
     generate_area_statistics(
         data_source=args.data_source or get_settings().data_source,

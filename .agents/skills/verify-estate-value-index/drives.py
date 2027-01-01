@@ -1,7 +1,8 @@
-"""The four drives. Each runs the real CLI or ASGI app on a temp copy and asserts the result."""
+"""Drive the CLI, ASGI service and web app in disposable copies."""
 
 import hashlib
 import json
+import os
 import re
 import sys
 import threading
@@ -38,7 +39,7 @@ class Shared:
         self.evidence = evidence
         self.plant = plant
         self.lock = threading.Lock()
-        self.trained: tuple[Run, Summary] | BaseException | None = None
+        self.trained: tuple[Run, Summary] | DriveFailure | None = None
 
     def cleanup(self) -> None:
         if isinstance(self.trained, tuple):
@@ -47,16 +48,19 @@ class Shared:
     def models(self) -> tuple[Run, Summary]:
         with self.lock:
             if self.trained is None:
+                run = Run(self.evidence, "train")
                 try:
-                    self.trained = self._train()
+                    self.trained = (run, self._train(run))
                 except DriveFailure as error:
                     self.trained = error
-            if isinstance(self.trained, BaseException):
-                raise DriveFailure(f"train did not produce models: {self.trained}")
-            return self.trained
+                finally:
+                    if not isinstance(self.trained, tuple):
+                        run.cleanup()
+            if isinstance(self.trained, tuple):
+                return self.trained
+            raise DriveFailure(f"train did not produce models: {self.trained}")
 
-    def _train(self) -> tuple[Run, Summary]:
-        run = Run(self.evidence, "train")
+    def _train(self, run: Run) -> Summary:
         if self.plant:
             self.plant(run)
         listings = run.home / "listings.jsonl"
@@ -74,7 +78,7 @@ class Shared:
         )  # fmt: skip
         if not summary.exists():
             raise DriveFailure("train-production-models wrote no --summary file")
-        return run, json.loads(summary.read_text())
+        return json.loads(summary.read_text())
 
 
 def drive_train(run: Run, shared: Shared) -> str:
@@ -104,7 +108,20 @@ def drive_train(run: Run, shared: Shared) -> str:
             raise DriveFailure(f"data_fingerprint.sha256 in {model_id} metrics is not a sha256")
         fingerprints.append(fingerprint)
     check(fingerprints[0], fingerprints[1], "data fingerprint of both models")
-    return f"both models written, stamped {version}, fingerprint over {fixtures.ROWS} rows"
+    # Synthetic listings test the release contract, not production accuracy.
+    run.cmd(
+        [
+            sys.executable,
+            "-m",
+            "estate_value_index.cli",
+            "check-model",
+            "--model-dir",
+            str(trained.home / "models"),
+            "--max-median-ape",
+            "0.99",
+        ]
+    )
+    return f"both models checked, stamped {version}, fingerprint over {fixtures.ROWS} rows"
 
 
 def _metrics(summary: Summary, model_id: str) -> dict[str, Any]:
@@ -255,11 +272,36 @@ def drive_spend_refusal(run: Run, shared: Shared) -> str:
     )
 
 
+def drive_web(run: Run, _shared: Shared) -> str:
+    """Use the installed browser binary, but no real browser profile or data files."""
+    cache = Path.home() / ("Library/Caches" if sys.platform == "darwin" else ".cache")
+    browsers = os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or str(cache / "ms-playwright")
+    env = {
+        "NEXT_TELEMETRY_DISABLED": "1",
+        "PLAYWRIGHT_BROWSERS_PATH": browsers,
+        "EVI_BROWSER_FIXTURES": str(run.home),
+        "EVI_VERIFY_PYTHON": sys.executable,
+    }
+    # The disposable checkout symlinks node_modules. Webpack supports an external dependency tree.
+    run.cmd(
+        ["node", "web/node_modules/next/dist/bin/next", "build", "web", "--webpack"], extra_env=env
+    )
+    result = run.cmd(["node", "web/scripts/verify-browser.mts"], extra_env=env, timeout=25)
+    if "EVI_BROWSER_OK" not in result.stdout.splitlines():
+        raise DriveFailure("Browser exited before finishing both viewports")
+    return "local release, listed and independent valuations, sale transfer, separate drafts and forecast tracker"
+
+
 DRIVES = {
+    "web": Drive(
+        "production Next.js with synthetic local inputs in desktop and mobile Chromium",
+        ["web/**", "scripts/evi_tracker.py"],
+        drive_web,
+    ),
     "train": Drive(
         "train-production-models on a seeded synthetic frame writes both stamped, fingerprinted models",
         ["src/estate_value_index/ml/**", "src/estate_value_index/model_artifacts.py",
-         "src/estate_value_index/cli/train_production_models.py"],
+         "src/estate_value_index/cli/train_production_models.py", "src/estate_value_index/cli/model_release.py"],
         drive_train,
     ),
     "serve": Drive(

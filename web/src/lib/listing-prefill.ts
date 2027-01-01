@@ -18,6 +18,7 @@ export function applyListing(
   return {
     model: form.model,
     listing_id: listing.listing_id ?? "",
+    ...(listing.source_url && { listing_url: listing.source_url }),
     listing_price: wholeNumber(listing.listing_price),
     living_area: text(listing.living_area),
     rooms: listing.rooms != null && listing.rooms > 0 ? text(listing.rooms) : "",

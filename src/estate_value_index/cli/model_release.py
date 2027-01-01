@@ -7,9 +7,14 @@ import json
 import sys
 from pathlib import Path
 
+from pydantic import BaseModel, Field, ValidationError
+
 from estate_value_index.model_artifacts import (
     DEFAULT_MODEL_PREFIX,
-    NO_LIST_MODEL_ID,
+    LISTING_MODEL_ID,
+    PRODUCTION_MODEL_IDS,
+    DataFingerprint,
+    installed_package_version,
     production_artifact_names,
     required_production_artifact_files,
 )
@@ -17,20 +22,19 @@ from estate_value_index.utils.gcs import promote_model_artifacts
 from estate_value_index.utils.settings import get_settings
 
 
-def model_quality_failures(metrics: dict[str, object], max_median_ape: float) -> list[str]:
-    """Return why the metrics fail the MdAPE gate; an empty list means they pass."""
-    median_ape = metrics.get("median_ape")
-    if not isinstance(median_ape, int | float):
-        return ["median_ape is missing from the metrics file"]
-    if median_ape > max_median_ape:
-        return [f"MdAPE {median_ape:.2%} exceeds the threshold {max_median_ape:.2%}"]
-    return []
+class ReleaseMetrics(BaseModel):
+    model_id: str
+    requires_listing_price: bool = Field(strict=True)
+    package_version: str
+    commit_sha: str = Field(min_length=1)
+    data_fingerprint: DataFingerprint
+    median_ape: float = Field(strict=True, ge=0, allow_inf_nan=False)
 
 
 def check_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="evi check-model",
-        description="Fail unless the no_list_price model meets the MdAPE quality gate.",
+        description="Check both models against the same training snapshot and MdAPE limit.",
     )
     parser.add_argument("--model-dir", type=Path, default=Path("web/models"))
     parser.add_argument("--model-prefix", default=DEFAULT_MODEL_PREFIX)
@@ -47,19 +51,33 @@ def check_main(argv: list[str] | None = None) -> int:
         if args.max_median_ape is None
         else args.max_median_ape
     )
-    metrics_path = (
-        args.model_dir / production_artifact_names(NO_LIST_MODEL_ID, args.model_prefix).metrics
-    )
-    if not metrics_path.exists():
-        print(f"Error: metrics file not found: {metrics_path}", file=sys.stderr)
+    if not 0 < threshold < 1:
+        print("MdAPE limit must be a fraction between 0 and 1", file=sys.stderr)
         return 1
-    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
-    failures = model_quality_failures(metrics, threshold)
-    if failures:
-        for failure in failures:
-            print(f"Quality gate failed: {failure}", file=sys.stderr)
-        return 1
-    print(f"Quality gate passed: MdAPE {metrics['median_ape']:.2%} <= {threshold:.2%}")
+    first = None
+    for route in PRODUCTION_MODEL_IDS:
+        path = args.model_dir / production_artifact_names(route, args.model_prefix).metrics
+        try:
+            metrics = ReleaseMetrics.model_validate_json(path.read_bytes())
+            if metrics.model_id != route or metrics.requires_listing_price != (
+                route == LISTING_MODEL_ID
+            ):
+                raise ValueError("wrong model or asking-price policy")
+            if metrics.package_version != installed_package_version():
+                raise ValueError("package version mismatch")
+            if first and (
+                metrics.commit_sha != first.commit_sha
+                or metrics.data_fingerprint != first.data_fingerprint
+            ):
+                raise ValueError("models come from different commits or training snapshots")
+            if metrics.median_ape > threshold:
+                raise ValueError(f"MdAPE {metrics.median_ape:.2%} exceeds {threshold:.2%}")
+        except (OSError, ValueError) as exc:
+            detail = "invalid metrics" if isinstance(exc, ValidationError) else str(exc)
+            print(f"Quality gate failed for {route}: {detail}", file=sys.stderr)
+            return 1
+        first = metrics
+        print(f"{route} MdAPE {metrics.median_ape:.2%} <= {threshold:.2%}")
     return 0
 
 

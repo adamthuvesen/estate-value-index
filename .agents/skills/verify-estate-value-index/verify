@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -24,9 +25,10 @@ FINGERPRINT_FILE = "src/estate_value_index/ml/data_fingerprint.py"
 
 
 def git(*args: str) -> str:
-    return subprocess.run(
-        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout.strip()
+    # Porcelain starts with a significant space for an unstaged edit. Never
+    # strip paths or translate embedded newlines in NUL-delimited records.
+    raw = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True).stdout
+    return raw.removesuffix(b"\n").decode(errors="surrogateescape")
 
 
 def digest(path: Path) -> str:
@@ -36,7 +38,8 @@ def digest(path: Path) -> str:
 def checkout_state() -> dict[str, str]:
     """HEAD, the index, and every changed or untracked path in the real checkout."""
     state = {"HEAD": git("rev-parse", "HEAD"), "index": git("ls-files", "--stage")}
-    listing = git("status", "--porcelain", "-z", "--untracked-files=all")
+    # Report renames as delete/add so every record has one path.
+    listing = git("status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")
     for entry in filter(None, listing.split("\0")):
         path = entry[3:]
         if not path.startswith(".verify/") and "__pycache__" not in path.split("/"):
@@ -90,7 +93,8 @@ def execute(names: list[str], *, control: bool = False) -> int:
     before = checkout_state()
     started = time.monotonic()
     results = []
-    with ThreadPoolExecutor(max_workers=len(names)) as pool:
+    with ExitStack() as cleanup, ThreadPoolExecutor(max_workers=len(names)) as pool:
+        cleanup.callback(shared.cleanup)
         futures = {name: pool.submit(run_drive, name, evidence, shared) for name in names}
         for name, future in futures.items():
             try:
@@ -99,7 +103,6 @@ def execute(names: list[str], *, control: bool = False) -> int:
                 result, detail, seconds = "FAIL", f"timed out after {DRIVE_TIMEOUT_SECONDS}s", 0.0
             print(f"{result} {name} {seconds}s {detail}")
             results.append({"drive": name, "result": result, "seconds": seconds, "detail": detail})
-    shared.cleanup()
     elapsed = round(time.monotonic() - started, 1)
     changed = changed_state(before)
     if changed:
@@ -135,16 +138,21 @@ def execute(names: list[str], *, control: bool = False) -> int:
     return 0 if passed else 1
 
 
-def changed_files() -> set[str]:
+def changed_files() -> set[str] | None:
     branches = git("branch", "--list", "--all", "main", "origin/main").split()
-    base = git("merge-base", "HEAD", "main" if "main" in branches else "origin/main")
-    files = set(git("diff", "--name-only", base).splitlines())
-    return files | set(git("ls-files", "--others", "--exclude-standard").splitlines())
+    try:
+        base = git("merge-base", "HEAD", "main" if "main" in branches else "origin/main")
+    except subprocess.CalledProcessError:
+        # A shallow or single-branch clone may have no comparison point.
+        return None
+    diff = git("diff", "--name-only", "-z", "--no-renames", base)
+    new = git("ls-files", "-z", "--others", "--exclude-standard")
+    return set(filter(None, (diff + new).split("\0")))
 
 
 def select_changed() -> list[str]:
     files = changed_files()
-    if any(fnmatch.fnmatch(f, p) for f in files for p in SHARED_PATHS):
+    if files is None or any(fnmatch.fnmatch(f, p) for f in files for p in SHARED_PATHS):
         return list(DRIVES)
     picked = [
         n for n, d in DRIVES.items() if any(fnmatch.fnmatch(f, p) for f in files for p in d.paths)

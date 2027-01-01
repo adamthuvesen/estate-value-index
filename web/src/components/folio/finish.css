@@ -1,0 +1,792 @@
+/* Waterfront chapter titles */
+.folio {
+  --ochre: #b38a44;
+  --tint: color-mix(in srgb, var(--good) 7%, var(--bg));
+}
+.folio[data-theme="dark"] {
+  --ochre: #ecc078;
+}
+.folio .explore {
+  padding-top: clamp(28px, 3vw, 54px);
+}
+.folio .explore .folioHeading {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: clamp(12px, 2.4vw, 36px);
+  margin-bottom: 24px;
+}
+.folio .folioHeading h1 {
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.folio .folioHeading > div:first-child {
+  max-width: 36vw;
+}
+.folio .harbour {
+  display: block;
+  color: var(--good);
+  width: 100%;
+  max-width: 570px;
+  max-height: clamp(90px, 9vw, 146px);
+  justify-self: center;
+  align-self: end;
+  pointer-events: none;
+}
+.folio[data-theme="dark"] .harbour {
+  filter: saturate(0.83) brightness(0.93);
+}
+.folio .entry .harbour {
+  margin: 38px auto 0;
+}
+.folio .folioHeading .asOf {
+  white-space: nowrap;
+  align-self: end;
+}
+.folio .folioHeading .primary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  gap: 10px;
+  font-size: 14px;
+}
+.folio .areaRoute {
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  padding-bottom: 3px;
+}
+.folio .areaRoute:hover {
+  border-color: currentColor;
+}
+.folio .intro h1 {
+  text-wrap: balance;
+}
+.folio .listingRow[data-current="true"] {
+  background: var(--tint);
+  box-shadow:
+    12px 0 var(--tint),
+    -12px 0 var(--tint);
+}
+.folio .listingRow .icon {
+  border-radius: 50%;
+}
+.folio .listingRow button[aria-label^="Remove"] {
+  color: var(--accent);
+  border-color: transparent;
+}
+.folio .listingStrip i {
+  height: 10px;
+  background:
+    repeating-linear-gradient(-55deg, var(--good) 0 1px, transparent 1px 3px), var(--tint);
+}
+.folio .inventory .controls,
+.folio .explore > .controls {
+  border-bottom-color: var(--line);
+}
+.folio .inventory .listingRow:hover,
+.folio button.transaction:hover,
+.folio .districtItem:hover {
+  background: var(--soft);
+}
+.folio .reportSwitcher {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.folio .reportSwitcher .icon {
+  min-height: 32px;
+  height: 32px;
+  width: 32px;
+  border: 0;
+  border-radius: 50%;
+}
+.folio .reportSwitcher .icon:enabled:hover {
+  background: var(--soft);
+}
+.folio .chapters .reportSwitcher a,
+.folio .chapters .backToList {
+  margin-left: 0;
+  font: 12px var(--font-jetbrains-mono);
+  justify-content: center;
+  min-width: 55px;
+}
+.folio .chapters .backToList {
+  margin-left: auto;
+}
+.folio .chapters :is(.reportSwitcher, .backToList) + a {
+  margin-left: 0;
+  padding-left: 22px;
+  border-left: 1px solid var(--line);
+  min-height: 20px;
+}
+.folio .mast nav a[aria-current]:after {
+  height: 2px;
+}
+.folio .mast .actions .icon[aria-label="Remove from shortlist"] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.folio .entry form .fieldGrid {
+  row-gap: 12px;
+}
+.folio .homeForm :is(input, select):focus {
+  outline: 2px solid var(--good);
+  outline-offset: 1px;
+  background: var(--raised);
+}
+.folio .homeForm .primary {
+  border-radius: 32px;
+}
+.folio .entry .homeForm {
+  padding-top: 0;
+}
+.folio .entry .homeForm p {
+  font-size: 14px;
+}
+.folio .entry form .formActions {
+  padding: 14px 0;
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+/* Distances are drawn in the same coordinate system as the sale anchors. */
+.folio .map.distanceMap {
+  background-color: var(--tint);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--good) 17%, transparent) 0.8px,
+    transparent 0.9px
+  );
+  background-size: 16px 16px;
+}
+.folio .rose,
+.folio .surveyPoint,
+.folio .bearing {
+  position: absolute;
+  pointer-events: none;
+}
+.folio .rose {
+  max-width: none;
+  transform: translate(-50%, -50%);
+  color: var(--good);
+  opacity: 0.37;
+}
+.folio .bearing {
+  transform-origin: 0 50%;
+  background: var(--accent);
+  height: 2px;
+}
+.folio .surveyPoint {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.folio .surveyPoint.lit {
+  background: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.folio .distanceMap .radius-circle {
+  background: color-mix(in srgb, var(--good) 6%, transparent);
+}
+.folio .distanceMap .marker {
+  border-radius: 22px;
+}
+.folio .distanceMap .marker.chosen {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 22%, transparent);
+}
+.folio .distanceMap .leader {
+  background: var(--muted);
+}
+.folio .compass,
+.folio .mapbutton {
+  box-shadow: 0 1px 6px #38281914;
+}
+.folio .transfer .primary {
+  border-radius: 30px;
+}
+/* Financing comparison */
+.folio .compareTools,
+.folio .moneyKey,
+.folio .planField,
+.folio .costBar {
+  display: flex;
+  align-items: center;
+}
+.folio .compareTools {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0;
+}
+.folio .compareTools .link {
+  margin-left: auto;
+}
+.folio .compareTools .toggle button {
+  min-height: 36px;
+  padding: 0 16px;
+}
+.folio .monthlyTable {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.folio .monthlyTable .savedHome {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.55fr) 1fr auto;
+}
+.folio .monthlyTable .outlay {
+  font: 28px var(--serif);
+  letter-spacing: -0.025em;
+}
+.folio .monthlyTable .savedHome > div:nth-child(3) p {
+  font-size: 16px;
+  margin: 4px 0;
+}
+.folio .moneyKey {
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.folio .moneyKey span:before,
+.folio .costLabels small:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.folio .moneyKey span:first-child:before,
+.folio .costLabels div:first-child small:before,
+.folio .costBar i:first-child {
+  background: var(--good);
+}
+.folio .moneyKey span:nth-child(2):before,
+.folio .costLabels div:nth-child(2) small:before,
+.folio .costBar i:nth-child(2) {
+  background: var(--ochre);
+}
+.folio .moneyKey span:last-child:before,
+.folio .costLabels div:last-child small:before,
+.folio .costBar i:last-child {
+  background: var(--accent);
+}
+.folio .costBar {
+  background: var(--soft);
+  height: 12px;
+  margin: 14px 0;
+}
+.folio .costBar i {
+  height: 100%;
+  box-shadow: inset -2px 0 var(--bg);
+}
+.folio .monthly {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 41% 1fr;
+  gap: 6%;
+  padding: 36px 0 10px;
+  margin-top: 38px;
+}
+.folio .monthly h2 {
+  font-size: clamp(36px, 3.8vw, 60px);
+  letter-spacing: -0.045em;
+  margin: 12px 0 7px;
+  font-variant-numeric: lining-nums;
+}
+.folio .monthly h2 em {
+  font: 21px var(--serif);
+  color: var(--muted);
+  letter-spacing: -0.02em;
+}
+.folio .monthly small,
+.folio .monthlyTable small {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.folio .planActions {
+  margin-top: 12px;
+}
+.folio .costLabels {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+.folio .costLabels b {
+  display: block;
+  font: clamp(21px, 1.95vw, 32px) var(--serif);
+  letter-spacing: -0.03em;
+  margin-top: 4px;
+}
+.folio .monthlyDetail p {
+  line-height: 1.65;
+  margin: 15px 0 5px;
+}
+.folio .planField {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 16px 0;
+}
+.folio .planField input {
+  width: 100%;
+  cursor: pointer;
+  height: 26px;
+  margin-top: 5px;
+}
+.folio .planField b {
+  color: var(--good);
+}
+.folio .savedHome .link {
+  min-height: 28px;
+}
+.folio .savedPage .addCurrent {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+@media (min-width: 801px) and (max-width: 1040px) {
+  .folio .savedHome,
+  .folio .monthlyTable .savedHome {
+    gap: 16px;
+  }
+  .folio .monthly {
+    gap: 4%;
+  }
+  .folio .monthly small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .folio .explore .folioHeading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 6px;
+    margin-bottom: 18px;
+  }
+  .folio .explore .folioHeading > div:first-child {
+    max-width: none;
+    grid-column: 1/-1;
+  }
+  .folio .folioHeading .harbour {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 48%;
+    max-height: 84px;
+  }
+  .folio .explore .folioHeading {
+    position: relative;
+  }
+  .folio .folioHeading h1 {
+    max-width: 51%;
+  }
+  .folio .folioHeading:has(a.eyebrow) .harbour {
+    display: none;
+  }
+  .folio .folioHeading:has(a.eyebrow) h1 {
+    max-width: 100%;
+  }
+  .folio .explore .asOf {
+    grid-column: 1/-1;
+    gap: 6px;
+    align-items: center;
+    white-space: normal;
+    margin-bottom: 0;
+  }
+  .folio .inventory .asOf button {
+    max-width: none;
+  }
+  .folio .savedPage .folioHeading .primary {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  .folio .entry .harbour {
+    display: none;
+  }
+  .folio .monthly {
+    display: block;
+    padding: 28px 0 0;
+    margin-top: 28px;
+  }
+  .folio .monthlyDetail {
+    margin-top: 18px;
+  }
+  .folio .monthly h2 {
+    font-size: 42px;
+  }
+  .folio .costLabels b {
+    font-size: 23px;
+  }
+  .folio .monthlyTable .savedHome {
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+  }
+  .folio .monthlyTable .savedHome > div:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .folio .monthlyTable .savedHome .link {
+    justify-self: end;
+  }
+  .folio .compareTools .link {
+    margin-left: 0;
+  }
+  .folio .monthlyTable small {
+    font-size: 12px;
+  }
+  .folio .chapters .reportSwitcher a,
+  .folio .chapters .backToList {
+    font-size: 11px;
+    min-width: 45px;
+  }
+  .folio .chapters .reportSwitcher .icon {
+    min-width: 30px;
+    width: 30px;
+  }
+  .folio .chapters :is(.reportSwitcher, .backToList) + a {
+    padding: 0;
+    min-height: 34px;
+    border: none;
+  }
+  .folio .chapters .reportSwitcher {
+    gap: 1px;
+  }
+}
+@media (max-width: 600px) {
+  .folio .folioHeading .harbour {
+    top: 12px;
+    max-height: 67px;
+    width: 43%;
+  }
+  .folio .explore .folioHeading h1 {
+    max-width: none;
+    font-size: clamp(34px, 8.75vw, 47px);
+  }
+  .folio .folioHeading .eyebrow {
+    max-width: 56%;
+    font-size: 10px;
+    letter-spacing: 0.065em;
+  }
+  .folio .explore .folioHeading {
+    gap: 6px;
+  }
+  .folio .explore .asOf button {
+    font-size: 11px;
+  }
+  .folio .chapters:has(.reportSwitcher),
+  .folio .chapters:has(.backToList) {
+    position: relative;
+    gap: clamp(12px, 4vw, 25px);
+  }
+  .folio .chapters :is(.reportSwitcher, .backToList) {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 24px);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+  }
+  .folio .chapters .reportSwitcher a {
+    min-height: 34px;
+  }
+  .folio .chapters .reportSwitcher .icon {
+    min-width: 34px;
+    min-height: 34px;
+    border: 1px solid var(--line);
+  }
+  .folio .chapters :is(.reportSwitcher, .backToList) + a {
+    margin-left: auto;
+  }
+  .folio .hero[data-listed="true"] .locale {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+    max-width: calc(100% - 122px);
+  }
+  .folio .hero[data-listed="true"] .locale .demo {
+    border: none;
+    padding: 0;
+    font-size: 11px;
+  }
+  .folio .hero[data-listed="true"] .cityName,
+  .folio .history .editionTitle {
+    display: none;
+  }
+  .folio .hero[data-listed="true"] .intro h1 {
+    margin-top: 12px;
+  }
+  .folio .history .contextLine small {
+    flex-basis: 100%;
+  }
+  .folio .history .contextLine {
+    justify-content: start;
+    gap: 4px 21px;
+    margin: 9px 0 18px;
+  }
+  .folio .history .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+    padding: 11px 0;
+  }
+  .folio .history .controlGroup {
+    display: contents;
+  }
+  .folio .history .controls .pick,
+  .folio .history .controls select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .folio .history .controls .toggle {
+    width: 100%;
+  }
+  .folio .history .controls .toggle button {
+    flex: 1;
+    font-size: 11px;
+    padding: 0 2px;
+    white-space: nowrap;
+    min-height: 30px;
+  }
+  .folio .history[data-view="sales"] .controls .toggle,
+  .folio .history[data-view="area"] .controls .toggle {
+    grid-column: span 2;
+  }
+  .folio .history .marketSpread {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .folio .history .marketLead {
+    display: contents;
+  }
+  .folio .history .marketReading {
+    order: 3;
+    margin-top: 0;
+    padding: 16px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .folio .history .marketSpread .bigNumber {
+    margin: 0;
+    line-height: 1;
+  }
+  .folio .history .marketLead > p {
+    margin-top: -10px;
+  }
+  .folio .history .plotSection {
+    margin: 0;
+    padding-top: 16px;
+  }
+  .folio .history .plotHeader {
+    gap: 12px;
+  }
+  .folio .compareTools .toggle button {
+    font-size: 12px;
+    padding: 0 11px;
+  }
+  .folio .monthly small {
+    font-size: 12px;
+  }
+  .folio .monthly h2 {
+    font-size: 36px;
+  }
+  .folio .monthly h2 em {
+    font-size: 18px;
+  }
+  .folio .costLabels {
+    gap: 5px;
+  }
+  .folio .costLabels small {
+    font-size: 11px;
+  }
+  .folio .costLabels b {
+    font-size: 20px;
+  }
+  .folio .moneyKey {
+    gap: 12px;
+    font-size: 12px;
+  }
+  .folio .entry form .fieldGrid {
+    row-gap: 6px;
+  }
+}
+@media (max-width: 375px) {
+  .folio .costLabels b {
+    font-size: 17px;
+  }
+  .folio .monthly h2 em {
+    font-size: 15px;
+  }
+  .folio .moneyKey span:before,
+  .folio .costLabels small:before {
+    width: 6px;
+    height: 6px;
+    margin-right: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio .costBar i {
+    transition: width 150ms ease-out;
+  }
+  .folio .hero .intro,
+  .folio .explore .folioHeading,
+  .folio dialog[open] {
+    animation: folio-rise 0.22s ease-out;
+  }
+  @keyframes folio-rise {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+.folio .bidShortcuts {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.folio .bidShortcuts button {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.folio .bidShortcuts button[aria-pressed="true"] {
+  color: var(--good);
+  background: var(--tint);
+  border-color: var(--good);
+}
+.folio .bidShortcuts .resetDraft {
+  margin-left: auto;
+  padding-inline: 0;
+  color: var(--accent);
+  border: 0;
+}
+.folio .bidShortcuts button:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.folio .previewTotal output {
+  display: block;
+  font: 34px var(--serif);
+  letter-spacing: -0.03em;
+}
+.folio .previewTotal .costBar {
+  height: 6px;
+  margin-block: 8px;
+}
+.folio .planField input[type="range"] {
+  appearance: none;
+  background:
+    linear-gradient(to right, var(--good), var(--good)) no-repeat left center,
+    linear-gradient(to right, var(--line), var(--line)) no-repeat left center;
+  border: 0;
+  border-radius: 0;
+  height: 26px;
+}
+.folio .planField input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: transparent;
+}
+.folio .planField input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid var(--raised);
+  background: var(--good);
+  box-shadow: 0 0 0 1px var(--good);
+  margin-top: -7px;
+}
+.folio .planField input[type="range"]::-moz-range-thumb {
+  background: var(--good);
+  border: 2px solid var(--raised);
+}
+@media (max-width: 600px) {
+  .folio .bidShortcuts {
+    gap: 5px;
+  }
+  .folio .bidShortcuts button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .folio .planField {
+    margin: 10px 0;
+  }
+  .folio .history .marketLead > .eyebrow {
+    margin-top: 6px;
+  }
+}
+@media (min-width: 601px) and (max-width: 800px) {
+  .folio .explore .folioHeading h1 {
+    max-width: none;
+  }
+}
+.folio .scopeBar .editCriteria {
+  font-weight: 400;
+  color: var(--muted);
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.folio .scopeBar .editCriteria:hover {
+  color: var(--accent);
+}
+.folio .editCriteria svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.folio .criteria .checkLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin-block: 12px;
+  font-size: 14px;
+}
+.folio .criteria .checkLine input {
+  appearance: auto;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+.folio .criteria .fieldGrid {
+  margin-bottom: 20px;
+}
+.folio .inputSummary {
+  line-height: 1.55;
+  margin-top: 18px;
+  padding: 12px 16px;
+  background: var(--tint);
+  border-left: 2px solid var(--good);
+}
+.folio .inputSummary small {
+  display: block;
+}
+@media (max-width: 600px) {
+  .folio .scopeBar .editCriteria {
+    font-size: 11px;
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .folio .criteria .fieldGrid label {
+    font-size: 12px;
+  }
+  .folio .criteria .checkLine {
+    font-size: 13px;
+  }
+}

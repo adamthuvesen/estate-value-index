@@ -1,3 +1,6 @@
+import { usesLocalRelease } from "@/lib/local-mode";
+import { localHealth } from "@/lib/local-release";
+import { marketSource } from "@/lib/market-source";
 import { NextResponse } from "next/server";
 import { getAreaStatisticsData } from "@/lib/area-statistics-cache";
 
@@ -12,6 +15,7 @@ type FastAPIHealth = {
   status: string;
   models_loaded: string[];
   models_count: number;
+  valuation_recipe?: "neighbourhood-v1" | "neighbourhood-v2" | null;
 };
 
 type CheckResult = { status: string; details?: unknown };
@@ -33,6 +37,7 @@ async function checkFastApi(): Promise<CheckResult> {
         details: {
           models_loaded: data.models_loaded,
           models_count: data.models_count,
+          valuation_recipe: data.valuation_recipe ?? null,
         },
       };
     }
@@ -89,6 +94,14 @@ async function checkAreaData(): Promise<CheckResult> {
 }
 
 export async function GET() {
+  if (usesLocalRelease()) {
+    try {
+      const [health] = await Promise.all([localHealth(), marketSource()]);
+      return NextResponse.json(health);
+    } catch {
+      return NextResponse.json({ status: "unavailable" }, { status: 503 });
+    }
+  }
   // Probe both checks concurrently — the FastAPI fetch can take up to 5s and
   // shouldn't serialize behind a (potentially cold) GCS area-data load.
   const [fastapi, areaData] = await Promise.all([checkFastApi(), checkAreaData()]);

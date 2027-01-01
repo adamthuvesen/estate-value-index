@@ -9,6 +9,8 @@ recent sales with the model’s predictions.
 The pipeline takes authorized listings from BigQuery through LightGBM
 training to a FastAPI service and a Next.js app.
 
+See [AGENTS.md](AGENTS.md) for setup, checks, ownership and the verification commands.
+
 ## Quickstart
 
 Try the app on 400 synthetic listings with [uv](https://docs.astral.sh/uv/)
@@ -22,10 +24,15 @@ npm ci --prefix web
 ```
 
 [Run the synthetic demo](docs/api-web-deploy.md#synthetic-web-demo) to train
-both models and start the servers. Then try two comparisons.
+both models and start the servers. Try these workflows.
 
-- **[Value Finder](http://localhost:3000/value-finder)** — Filter by area to see which homes sold above or below the estimate.
-- **[Predictor](http://localhost:3000)** — Enter a fictional home’s details, then add an asking price and compare the estimates.
+- **[Market](http://localhost:3000/stats)** — Set a buyer profile and follow monthly prices and sales volume.
+- **[Areas](http://localhost:3000/areas)** — Compare up to three neighbourhoods, then open an area report.
+- **[Sales](http://localhost:3000/value-finder)** — Filter recorded sales and try a size-adjusted bid against the current home.
+- **[Detailed Value Finder](http://localhost:3000/reference/value-finder)** — See how scored sales compare with independent estimates.
+- **[Estate Value Index](http://localhost:3000)** — Choose **Change home**, enter a home, explore comparable sales and test a bid. The default report is illustrative. A [private local snapshot](docs/api-web-deploy.md#local-listing-snapshot) opens an actual listing and enables **Listings**.
+- **[Home details](http://localhost:3000/predictor)** — Enter a fictional home’s details, then add an asking price and compare the estimates.
+- **[Shortlist](http://localhost:3000/shortlist)** — Compare saved reports and test bids within the current session.
 
 ## From listings to estimates
 

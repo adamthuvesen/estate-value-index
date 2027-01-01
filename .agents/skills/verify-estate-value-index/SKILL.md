@@ -1,6 +1,6 @@
 ---
 name: verify-estate-value-index
-description: "Drives the real evi CLI and the api_server ASGI app (train, serve, derived JSON, spend refusal) on seeded synthetic listings in a temp copy. Use to run, launch, drive, or verify estate-value-index, or to prove a change to it works."
+description: "Drives the Next.js app, real evi CLI and api_server ASGI app (train, serve, derived JSON, spend refusal) on seeded synthetic listings in a temp copy. Use to run, launch, drive, or verify estate-value-index, or to prove a change to it works."
 ---
 
 # Verify estate-value-index
@@ -9,9 +9,12 @@ description: "Drives the real evi CLI and the api_server ASGI app (train, serve,
 
 ## Run
 
-From the repo root, after `uv sync --all-extras` and `npm ci --prefix web`:
+Follow the setup in [AGENTS.md](../../../AGENTS.md), including the matching
+Chromium headless shell. Linux machines without browser libraries can use
+`web/node_modules/.bin/playwright install --with-deps chromium --only-shell`.
+Run from the repo root.
 
-- `just verify` runs the drives whose paths match changed files, or `spend-refusal` when none match.
+- `just verify` runs the drives whose paths match changed files, or `spend-refusal` when none match. Without a local or remote main merge base it runs all drives.
 - `just verify all` runs every drive. It takes about 20 s and must stay under 60 s.
 - `just verify list` shows each drive, what it proves, and the paths it covers.
 - `just verify train serve` runs named drives.
@@ -21,7 +24,8 @@ From the repo root, after `uv sync --all-extras` and `npm ci --prefix web`:
 
 | Drive | Asserts |
 | --- | --- |
-| `train` | `train-production-models --data-source json` writes both models with sidecar, context, metrics, and importance files. The sidecar matches the model bytes. Metrics carry the package version, a commit SHA, and a data fingerprint whose row count equals the fixture's. |
+| `web` | A production Next.js build in Chromium opens two homes with the same numeric ID in distinct namespaces. It checks both valuation routes, a comparable-derived draft, missing ask and coordinates, and reopening the saved draft at phone and desktop widths. The tracker captures both homes through the same routes and Chromium checks the Brief, zero additional predictions to preview matching listings, and a fresh prediction when opening a report. |
+| `train` | `train-production-models --data-source json` writes both models with sidecar, context, metrics, and importance files. The sidecar matches the model bytes. Metrics carry the package version, a commit SHA, and a data fingerprint whose row count equals the fixture's. Both routes run through `check-model` with a synthetic-only limit. |
 | `serve` | `/health` reports both models, their versions, and the training fingerprints. Predict returns a plausible SEK value and a typed `estimate_range_factors`. Three malformed requests return 422. An artifact with no version stamp, or the wrong one, is not loaded and `/health` returns 503. |
 | `analytics` | `value-analysis`, `areas`, and `overall-stats` write files that validate against `analytics/web_json.py`. `just types-check` reports the generated TypeScript types current. |
 | `spend-refusal` | Without `--approved`, the BigQuery load (`backfill --load`), `vertex-train`, `promote-model`, `sync`, `upload-enrichment`, and train with GCS enabled each raise `ApprovalRequired`, the exception imported from `utils/approval.py`. The train case creates no model dir. One real process exits non-zero with only stderr. `vertex_ai/build_and_push.sh` without `--approved` prints a refusal and exits non-zero before it reaches `gcloud`. |
@@ -31,6 +35,15 @@ From the repo root, after `uv sync --all-extras` and `npm ci --prefix web`:
 ## Reading results
 
 Each drive prints `PASS|FAIL <drive> <seconds>s <detail>`. A FAIL detail names the expected and the actual value, the command and its exit code, or the tripwire hit. The run ends with `evidence: .verify/runs/<utc>-<sha7>[-dirty]/`, which holds one `<drive>.<step>.json` per command (argv, env, exit, stdout, stderr) and `summary.json`. A run that changes the real checkout adds `FAIL checkout`. A drive that exits the run early, or a probe that prints no `PROBE_RESULT` line, fails. The helper never retries.
+
+## Browser isolation
+
+`just verify web` uses the real Next.js routes and a deterministic loopback
+predictor, with synthetic release files in the temporary HOME. The separate
+`serve` drive exercises the Python models. The browser uses a clean profile
+and rejects requests outside the disposable origin. The test build uses
+Webpack to resolve the symlinked dependencies. `just slow` covers the default
+production bundler.
 
 ## Fixtures
 

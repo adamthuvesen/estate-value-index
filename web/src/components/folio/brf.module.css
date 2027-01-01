@@ -1,0 +1,237 @@
+.section {
+  border-top: 1px solid var(--ink);
+  scroll-margin-top: var(--mast);
+}
+.section summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px 26px;
+  padding: clamp(24px, 3vw, 40px) 0;
+  list-style: none;
+  cursor: pointer;
+}
+.section summary::-webkit-details-marker {
+  display: none;
+}
+.title {
+  font: 400 clamp(32px, 3vw, 46px)/1.08 var(--serif);
+  letter-spacing: -0.04em;
+}
+.progress {
+  text-align: right;
+  font-size: 14px;
+  color: var(--muted);
+}
+.progress strong,
+.section .amount small,
+.check select[data-flag="ask"] {
+  color: var(--accent);
+}
+.mark {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent);
+  transition: transform var(--speed);
+}
+.section summary:hover .mark {
+  border-color: var(--accent);
+}
+.section details[open] .mark {
+  transform: rotate(45deg);
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-block: 1px solid var(--line);
+  padding-block: 30px;
+}
+.panel {
+  min-width: 0;
+}
+.panel:first-child {
+  padding-right: clamp(28px, 4vw, 70px);
+}
+.panel + .panel {
+  border-left: 1px solid var(--line);
+  padding-left: clamp(28px, 4vw, 70px);
+}
+.section .grid h3 {
+  margin: 14px 0 20px;
+  font-size: clamp(25px, 2.1vw, 34px);
+}
+.section .grid p {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 14px 0;
+}
+.choose {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--soft);
+}
+.section .choose button {
+  padding: 5px 12px;
+  border-radius: 4px;
+  color: var(--muted);
+}
+.section .choose button:hover {
+  color: var(--accent);
+}
+.section .choose button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #0001;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+  margin: 20px 0 8px;
+}
+.amount,
+.notes {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.section .amount input,
+.section .notes textarea,
+.section .check select {
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 16px;
+  padding: 9px 10px;
+}
+.section .amount input[aria-invalid="true"] {
+  border-color: var(--accent);
+}
+.section .notes textarea {
+  font-size: 14px;
+  resize: vertical;
+  min-height: 74px;
+}
+.section .amount input::placeholder,
+.section .notes textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.rate,
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 20px 0;
+}
+.rate {
+  font-size: 13px;
+}
+.outcome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  margin-bottom: 12px;
+  color: var(--good);
+  border-block: 1px solid var(--line);
+}
+.section .outcome strong {
+  font: 400 clamp(29px, 2.7vw, 42px)/1.1 var(--serif);
+  letter-spacing: -0.03em;
+}
+.outcome small {
+  flex-basis: 100%;
+}
+.check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 126px;
+  gap: 15px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.check small {
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.section .check select {
+  font-size: 13px;
+  padding: 8px;
+}
+.notes {
+  margin-top: 18px;
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 100%;
+    gap: 30px;
+  }
+  .panel:first-child {
+    padding: 0;
+  }
+  .panel + .panel {
+    padding: 30px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 680px) {
+  .section summary {
+    grid-template-columns: 1fr auto;
+    column-gap: 12px;
+  }
+  .progress {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .mark {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .section .choose button {
+    padding-inline: 9px;
+  }
+  .section .check select,
+  .section .notes textarea {
+    font-size: 16px;
+  }
+  .check {
+    grid-template-columns: minmax(0, 1fr) 136px;
+    gap: 10px;
+  }
+  .check small {
+    grid-column: 1/-1;
+  }
+  .check span {
+    display: contents;
+  }
+  .check select {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 420px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mark {
+    transition: none;
+  }
+}

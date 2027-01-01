@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from estate_value_index.ml.training_workflow.metrics import regression_metrics
+from estate_value_index.ml.training_workflow.metrics import prediction_metrics, regression_metrics
 
 
 def test_regression_metrics_include_core_accuracy_metrics() -> None:
@@ -30,3 +30,14 @@ def test_regression_metrics_ignores_zero_sold_price_rows() -> None:
 
     assert metrics["median_ape"] == pytest.approx(0.1)
     assert np.isfinite(metrics["median_ape"])
+
+
+def test_prediction_metrics_preserve_signed_errors_on_non_contiguous_holdout() -> None:
+    actual = pd.Series([100.0, 120.0, 150.0], index=[2, 4, 9])
+    predicted = np.array([80.0, 120.0, 155.0])
+    assert prediction_metrics(actual, predicted) == {
+        **regression_metrics(actual, predicted),
+        "mean_bias": -5.0,
+        "median_bias": 0.0,
+        "underprediction_rate": pytest.approx(100 / 3),
+    }

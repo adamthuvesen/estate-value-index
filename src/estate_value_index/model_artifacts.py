@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from importlib.metadata import version
+
+from pydantic import BaseModel, ConfigDict, Field
 
 PACKAGE_NAME = "estate-value-index"
 
@@ -11,6 +14,14 @@ DEFAULT_MODEL_PREFIX = "price_prediction_model"
 NO_LIST_MODEL_ID = "no_list_price"
 LISTING_MODEL_ID = "with_list_price"
 PRODUCTION_MODEL_IDS = (NO_LIST_MODEL_ID, LISTING_MODEL_ID)
+
+
+class DataFingerprint(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rows: int = Field(strict=True, gt=0)
+    max_sold_date: date | None
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
 @dataclass(frozen=True)

@@ -51,7 +51,7 @@ _COMMANDS: dict[str, Command] = {
         "estate_value_index.cli.vertex_train",
     ),
     "check-model": Command(
-        "Fail unless the trained model meets the MdAPE quality gate",
+        "Check the paired models and their MdAPE limits",
         "estate_value_index.cli.model_release",
         handler="check_main",
     ),

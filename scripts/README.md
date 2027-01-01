@@ -17,5 +17,4 @@ These are not imported by the pipeline; run from the repo root with `uv run` or 
 
 | Script | Purpose |
 | ------ | ------- |
-| `analyze_feature_correlation.py` | Ad-hoc feature correlation analysis |
 | `fetch_economic_data.py` | Pull external economic series (if configured) |

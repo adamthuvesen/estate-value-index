@@ -17,7 +17,6 @@ from typing import Any
 from estate_value_index.ingestion.bigquery_upload import upload_to_bigquery
 from estate_value_index.ingestion.booli.api import fetch_booli_api_window
 from estate_value_index.ingestion.geocoding import geocode_new_addresses
-from estate_value_index.ingestion.processing import process_pipeline
 from estate_value_index.ingestion.sync import (
     PRODUCTION_LISTINGS_FILE,
     backup_listings_to_gcs,
@@ -294,6 +293,8 @@ def ingest_listings(
     )
     if dry_run or not process:
         return summary
+
+    from estate_value_index.ingestion.processing import process_pipeline
 
     merged_file = Path(summary["merge"]["output_file"])
     if process_pipeline(

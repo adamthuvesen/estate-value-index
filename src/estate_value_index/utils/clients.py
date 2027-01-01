@@ -8,23 +8,28 @@ not survive a fork.
 """
 
 from functools import cache
+from typing import TYPE_CHECKING
 
-from google.cloud import bigquery, storage
+if TYPE_CHECKING:
+    from google.cloud import bigquery, storage
 
-# Lets modules annotate clients without importing the Google SDK themselves.
-BigQueryClient = bigquery.Client
-StorageClient = storage.Client
-StorageBucket = storage.Bucket
-StorageBlob = storage.Blob
+    BigQueryClient = bigquery.Client
+    StorageClient = storage.Client
+    StorageBucket = storage.Bucket
+    StorageBlob = storage.Blob
 
 
 @cache
-def get_bq_client(project_id: str | None = None) -> bigquery.Client:
+def get_bq_client(project_id: str | None = None) -> BigQueryClient:
     """Return a shared BigQuery client. ``project_id=None`` uses the ADC default."""
+    from google.cloud import bigquery
+
     return bigquery.Client(project=project_id)
 
 
 @cache
-def get_storage_client() -> storage.Client:
+def get_storage_client() -> StorageClient:
     """Return a shared Cloud Storage client (ADC default project)."""
+    from google.cloud import storage
+
     return storage.Client()

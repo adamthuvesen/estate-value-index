@@ -8,7 +8,6 @@ import type {
   PredictionResult,
   SampleListing,
 } from "@/lib/prediction-types";
-import { estimateRange } from "@/lib/estimate-range";
 import { applyListing } from "@/lib/listing-prefill";
 
 export interface UsePredictionOptions {
@@ -245,14 +244,14 @@ export function usePredictionForm({
   const modelLabel = modelLabels[resolvedModelKey] ?? modelLabels[formData.model] ?? "Auto";
 
   const listingPriceValue = Number(formData.listing_price || 0);
-  const rawEstimate = prediction?.predicted_price ?? prediction?.rounded_predicted_price ?? null;
-  // The UI shows a value window, never the raw point estimate. Recompute from the
-  // same predicted price and factors the API used so the window matches exactly;
-  // estimateRange falls back to baked factors when the artifact carries none.
-  const displayedEstimateRange =
-    rawEstimate !== null
-      ? estimateRange(rawEstimate, prediction?.estimate_range_factors ?? undefined)
-      : null;
+  // The API normalizes both the adaptive neighbourhood band and legacy bucket factors.
+  const displayedEstimateRange = prediction
+    ? {
+        min: prediction.price_range_min,
+        max: prediction.price_range_max,
+        center: prediction.rounded_predicted_price,
+      }
+    : null;
   const anchorPrice = prediction?.input_data.listing_price ?? listingPriceValue;
   const priceDifference =
     displayedEstimateRange !== null && anchorPrice > 0

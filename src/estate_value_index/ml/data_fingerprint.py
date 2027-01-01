@@ -9,18 +9,10 @@ fingerprint whatever its column order. Row order does not matter only when
 from __future__ import annotations
 
 import hashlib
-from datetime import date
 
 import pandas as pd
-from pydantic import BaseModel, ConfigDict
 
-
-class DataFingerprint(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    rows: int
-    max_sold_date: date | None
-    sha256: str
+from estate_value_index.model_artifacts import DataFingerprint
 
 
 def fingerprint_training_frame(frame: pd.DataFrame) -> DataFingerprint:

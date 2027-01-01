@@ -7,6 +7,7 @@ known real case.
 
 from __future__ import annotations
 
+import ast
 import subprocess
 import sys
 import tomllib
@@ -26,6 +27,40 @@ FORBIDDEN = {
 }
 # A real import that goes against a reversed layer order.
 KNOWN_LAYER_IMPORT = "estate_value_index.analytics.area_statistics"
+
+
+def restricted_imports(source: str) -> set[str]:
+    """Apply the package contracts to standalone entry points too.
+
+    Import Linter only discovers packages. Root modules own no exceptions.
+    """
+    banned = {module for contract in FORBIDDEN.values() for module in contract["forbidden_modules"]}
+    imports: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            imports.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            imports.add(node.module.split(".")[0])
+    return imports & banned
+
+
+def test_standalone_entry_points_obey_import_contracts() -> None:
+    for path in REPO.glob("*.py"):
+        restricted = restricted_imports(path.read_text(encoding="utf-8"))
+        assert not restricted, (
+            f"{path.name}: move {sorted(restricted)} to an authorized owner in pyproject.toml"
+        )
+
+
+def test_standalone_guard_detects_owner_and_aliased_imports() -> None:
+    owner = REPO / "src/estate_value_index/cli/vertex_train.py"
+    assert "subprocess" in restricted_imports(owner.read_text(encoding="utf-8"))
+    assert restricted_imports(
+        "from google.cloud import storage as store\nimport requests as r"
+    ) == {
+        "google",
+        "requests",
+    }
 
 
 def _ini_value(value: object) -> str:

@@ -45,7 +45,7 @@ export function SiteHeader() {
               </svg>
             </span>
             <span className="font-display text-heading tracking-tight text-ledger-text">
-              {siteConfig.name}
+              {siteConfig.shortName}
             </span>
           </Link>
           {hasNav && (

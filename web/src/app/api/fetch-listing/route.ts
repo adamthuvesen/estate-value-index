@@ -1,22 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { extractListingId } from "@/lib/booli-listing-parser";
+import { listingIdentity, saleKind } from "@/lib/booli-listing-parser";
 import { validateBooliUrl } from "@/lib/booli-url";
 import { titleCaseArea } from "@/lib/format";
 import type { ListingPrefillResponse } from "@/lib/prediction-types";
-import { getValueAnalysisData } from "@/lib/value-analysis-cache";
-import type { ValueProperty } from "@/lib/value-finder-types";
+import { marketSource, type MarketSale } from "@/lib/market-source";
 
 export const runtime = "nodejs";
 
-// Booli sits behind Cloudflare, which serves a 403 challenge to any plain
-// server-side fetch — and hardest of all from a datacenter IP like Cloud Run's.
-// Live-scraping the page can't work here. Instead we prefill from our own
-// analyzed dataset when we have the listing, and tell the user to fill in the
-// fields by hand when we don't.
-
-function toPrefill(property: ValueProperty, sourceUrl: string): ListingPrefillResponse {
+// Look up the supplied id in our own dataset. Never fetch the URL.
+function toPrefill(property: MarketSale, sourceUrl: string): ListingPrefillResponse {
   return {
     listing_id: property.listing_id,
+    address: property.address,
     listing_price: property.listing_price,
     living_area: property.living_area ?? null,
     rooms: property.rooms ?? null,
@@ -56,8 +51,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const listingId = extractListingId(validated);
-    if (!listingId) {
+    const ref = listingIdentity(validated);
+    if (!ref) {
       return NextResponse.json(
         {
           error: "Invalid Booli listing URL. Supported formats: /annons/123456, /bostad/123456",
@@ -68,7 +63,7 @@ export async function POST(request: NextRequest) {
 
     let data;
     try {
-      data = await getValueAnalysisData();
+      data = await marketSource();
     } catch (loadErr) {
       console.error("Listing prefill: dataset load failed", loadErr);
       return NextResponse.json(
@@ -77,12 +72,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const match = data.properties.find((property) => property.listing_id === listingId);
+    const candidates = data.filter((property) => property.listing_id === ref.id);
+    // Never use recency to resolve an ambiguous URL namespace.
+    const kinds = new Set(candidates.map(saleKind));
+    const kind = ref.kind ?? (kinds.size === 1 ? saleKind(candidates[0]) : null);
+    const match =
+      kind &&
+      candidates
+        .filter((property) => saleKind(property) === kind)
+        .sort((a, b) => (b.sold_date ?? "").localeCompare(a.sold_date ?? ""))[0];
     if (!match) {
       return NextResponse.json(
         {
           error:
-            "This listing isn’t in our dataset, and Booli blocks automated fetches. Enter the details manually below.",
+            "We couldn’t verify this listing in the local data. Enter the details manually below.",
         },
         { status: 404 },
       );
