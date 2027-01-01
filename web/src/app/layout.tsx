@@ -1,37 +1,36 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
-
+import localFont from "next/font/local";
+import { SiteFrame } from "@/components/site-frame";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteConfig } from "@/config/site";
 
 import "./globals.css";
+import "@/components/folio/folio.css";
+import "@/components/folio/explore.css";
+import "@/components/folio/listings.css";
+import "@/components/folio/finish.css";
+import { folioEdition } from "@/lib/market-source";
 
-const inter = Inter({
+// Use the Geist files bundled with the pinned Next distribution. Builds work offline.
+const sans = localFont({
+  src: "../../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-  preload: true,
-  fallback: ["system-ui", "arial"],
+  weight: "100 900",
 });
-
-const jetbrainsMono = JetBrains_Mono({
+const mono = localFont({
+  src: "../../node_modules/next/dist/next-devtools/server/font/geist-mono-latin.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  display: "swap",
+  weight: "100 900",
 });
 
-const schibstedGrotesk = Schibsted_Grotesk({
-  variable: "--font-schibsted",
-  subsets: ["latin"],
-  display: "swap",
-});
+export const dynamic = "force-dynamic";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: siteConfig.name,
   title: {
     default: siteConfig.name,
     template: `%s · ${siteConfig.name}`,
@@ -53,23 +52,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${inter.variable} ${jetbrainsMono.variable} ${schibstedGrotesk.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
       <body className="bg-ledger-bg min-h-screen font-sans antialiased">
-        <div className="relative flex min-h-screen flex-col">
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
-        </div>
+        <SiteFrame edition={await folioEdition()} header={<SiteHeader />} footer={<SiteFooter />}>
+          {children}
+        </SiteFrame>
       </body>
     </html>
   );

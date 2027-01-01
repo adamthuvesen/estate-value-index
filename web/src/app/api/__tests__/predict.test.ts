@@ -54,6 +54,23 @@ describe("/api/predict", () => {
   });
 
   describe("POST /api/predict", () => {
+    it("discards manual addresses and listing identifiers before scoring", async () => {
+      const spy = jest
+        .spyOn(global, "fetch")
+        .mockResolvedValue(Response.json({ detail: [] }, { status: 422 }));
+      await POST(
+        makeRequest({
+          listing_id: "synthetic",
+          address: "Test 1",
+          living_area: 55,
+          model: "no_list_price",
+        }),
+      );
+      expect(JSON.parse(String(spy.mock.calls.at(-1)?.[1]?.body))).toEqual({
+        living_area: 55,
+        model: "no_list_price",
+      });
+    });
     it("lets FastAPI validate and names the rejected fields", async () => {
       jest.spyOn(global, "fetch").mockResolvedValue(
         new Response(
@@ -182,5 +199,92 @@ describe("/api/predict", () => {
       expect(data.price_range_min).toBe(0);
       expect(data.price_range_max).toBe(100_000);
     });
+  });
+});
+
+describe("adaptive valuation bands", () => {
+  const details = {
+    recipe: "neighbourhood-v1",
+    confidence: "high",
+    as_of: "2026-12-01",
+    lower: 6_620_010,
+    upper: 8_125_000,
+    limited_location: false,
+    limited_budget: false,
+    low_ask: false,
+    challenger_price: null,
+  };
+  const home = { living_area: 55, latitude: 59.3, longitude: 18.1 };
+  async function score(info: unknown, input: Record<string, number>) {
+    const listed = !!input.listing_price;
+    jest.spyOn(global, "fetch").mockResolvedValue(
+      Response.json({
+        predicted_price: 7_278_000,
+        input,
+        model_id: listed ? "with_list_price" : "no_list_price",
+        requires_listing_price: listed,
+        valuation_insights: info,
+      }),
+    );
+    return POST(makeRequest(input));
+  }
+  it("uses the supplied absolute bounds and keeps the experimental price separate", async () => {
+    const info = { ...details, low_ask: true, challenger_price: 7_820_000 };
+    const res = await score(info, { ...home, listing_price: 6_000_000 });
+    expect(await res.json()).toMatchObject({
+      predicted_price: 7_278_000,
+      rounded_predicted_price: 7_300_000,
+      price_range_min: 6_600_000,
+      price_range_max: 8_200_000,
+      confidence: "high",
+      valuation_insights: info,
+    });
+  });
+  it("withholds confidence without coordinates even if the server sent a rating", async () => {
+    const res = await score(details, { living_area: 55 });
+    expect(await res.json()).toMatchObject({
+      confidence: "unavailable",
+      valuation_insights: { confidence: "unavailable", limited_location: true },
+    });
+  });
+  it("caps high confidence on limited price coverage", async () => {
+    const res = await score({ ...details, limited_budget: true }, home);
+    expect(await res.json()).toMatchObject({
+      confidence: "medium",
+      valuation_insights: { confidence: "medium", limited_budget: true },
+    });
+  });
+  it.each([
+    { low_ask: true },
+    { challenger_price: 8_000_000 },
+    { lower: 8_300_000 },
+    { recipe: "other" },
+  ])("rejects inconsistent independent details %p", async (change) => {
+    const res = await score({ ...details, ...change }, home);
+    expect(res.status).toBe(502);
+  });
+  it("accepts a separate specialist but rejects making it the listed default", async () => {
+    const comparison = {
+      reference_price: 7278000,
+      candidate_price: 9000000,
+      independent_reference: 7400000,
+      reference_as_of: "2026-12-01",
+      primary: "reference",
+      evidence: null,
+    };
+    const input = { ...home, listing_price: 6700000 };
+    const info = { ...details, recipe: "neighbourhood-v2", comparison };
+    expect(await (await score(info, input)).json()).toMatchObject({
+      predicted_price: 7278000,
+      valuation_insights: { comparison },
+    });
+    for (const c of [
+      null,
+      { ...comparison, primary: "candidate" },
+      { ...comparison, reference_price: 9000000 },
+      { ...comparison, candidate_price: 0 },
+    ]) {
+      expect((await score({ ...info, comparison: c }, input)).status).toBe(502);
+    }
   });
 });

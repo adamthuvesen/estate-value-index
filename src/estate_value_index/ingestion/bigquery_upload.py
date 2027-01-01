@@ -12,11 +12,13 @@ from typing import TYPE_CHECKING, Any
 from estate_value_index.ingestion.listing_row import validate_listing_rows
 from estate_value_index.utils.approval import require_approval
 from estate_value_index.utils.bigquery_safety import quote_identifier, safe_table_ref
-from estate_value_index.utils.clients import BigQueryClient, get_bq_client
+from estate_value_index.utils.clients import get_bq_client
 from estate_value_index.utils.settings import get_settings
 
 if TYPE_CHECKING:
     from google.cloud import bigquery
+
+    from estate_value_index.utils.clients import BigQueryClient
 
 logger = logging.getLogger(__name__)
 

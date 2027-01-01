@@ -120,6 +120,15 @@ describe("estimateRangeFactorsFromArtifact", () => {
         buckets: [{ lower_edge: 3_000_000, lower: "x", upper: 1 }],
       }),
     ).toBeNull();
+    for (const [lower_edge, lower, upper] of [
+      [Infinity, 1, 2],
+      [0, -1, 1],
+      [0, 2, 1],
+    ]) {
+      expect(
+        estimateRangeFactorsFromArtifact({ buckets: [{ lower_edge, lower, upper }] }),
+      ).toBeNull();
+    }
     // Non-ascending edges are rejected.
     expect(
       estimateRangeFactorsFromArtifact({

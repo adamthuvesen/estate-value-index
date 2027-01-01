@@ -7,8 +7,6 @@ import time
 from datetime import UTC, datetime
 from typing import Any, Protocol, cast
 
-import pandas as pd
-
 from estate_value_index.exceptions import InfrastructureError
 from estate_value_index.utils.approval import require_approval
 from estate_value_index.utils.bigquery_safety import safe_table_ref, validate_bq_project_id
@@ -29,7 +27,7 @@ class Geocoder(Protocol):
     def geocode(self, query: str, *, timeout: float) -> GeocodedLocation | None: ...
 
 
-def geocode_address(address: str, area: str, geolocator: Geocoder) -> tuple[float, float] | None:
+def geocode_address(address: object, area: str, geolocator: Geocoder) -> tuple[float, float] | None:
     """Geocode a Swedish address using OSM Nominatim.
 
     Tries full address first, falls back to area only.
@@ -42,7 +40,7 @@ def geocode_address(address: str, area: str, geolocator: Geocoder) -> tuple[floa
     Returns:
         (latitude, longitude) tuple or None if geocoding fails
     """
-    if pd.isna(address) or not address:
+    if not isinstance(address, str) or not address.strip():
         return None
 
     # Try with full address first. Broad catch is intentional: a single

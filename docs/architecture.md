@@ -12,6 +12,18 @@ metrics, and property-level prediction artifacts. Use
 `tests/fixtures/` for synthetic shapes and provide private artifacts through
 your own lawful data source, BigQuery, GCS, or local environment.
 
+## Where to change a valuation
+
+Start in `ml/production_models.py` for the two training routes and `ml/monthly.py`
+for historical features. Keep the asking price out of the independent route.
+Evaluate both routes on the same later sales. Report signed bias and the share
+of large overestimates alongside absolute error. A lower average error can
+hide worse outcomes for buyers in a particular price band.
+
+`ml/legacy_valuation.py` and its tier, market and calibration helpers support
+inference for saved artifacts. Preserve their import paths for rollback.
+The retired weight search and correlation study remain in Git history.
+
 ## Stack
 
 | Layer | Tech |
@@ -37,7 +49,7 @@ one deploy path. Every step that spends or writes to production (`backfill --loa
 | `evi sync` | BigQuery listings -> local production file, checked |
 | `evi train-production-models` | Local training of the two production models |
 | `evi vertex-train` | The same trainer on Vertex AI (`vertex_ai/` container); waits and downloads the artifacts. Job id and model URI come from the `gcloud --format=json` response |
-| `evi check-model` | The MdAPE quality gate (`MAX_MEDIAN_APE_THRESHOLD`) |
+| `evi check-model` | Both routes must match the installed version, share a commit and training fingerprint, and meet `MAX_MEDIAN_APE_THRESHOLD` |
 | `evi promote-model` | Copy validated Vertex artifacts to `gs://<bucket>/models/` |
 | `evi value-analysis`, `evi areas`, `evi overall-stats` | The three derived web JSON files |
 | `evi upload-enrichment` | Publish `data/derived/*.json` to GCS |

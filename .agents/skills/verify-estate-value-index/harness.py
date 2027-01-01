@@ -1,12 +1,15 @@
 """Isolation for the verify drives: a temp copy of the checkout, a temp HOME, and PATH tripwires."""
 
 import json
+import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -51,9 +54,13 @@ class Run:
         self.tripwire_bin = self.scratch / "tripwires"
         self.tripwire_log = self.scratch / "tripwire.log"
         self.step = 0
-        self.home.mkdir()
-        self._install_tripwires()
-        self._copy_checkout()
+        try:
+            self.home.mkdir()
+            self._install_tripwires()
+            self._copy_checkout()
+        except BaseException:
+            self.cleanup()
+            raise
 
     def _install_tripwires(self) -> None:
         self.tripwire_bin.mkdir()
@@ -74,7 +81,9 @@ class Run:
         for raw in filter(None, listed):
             path = raw.decode()
             source = ROOT / path
-            if (path.startswith("web/") and path not in keep_web) or not source.is_file():
+            if not source.is_file():
+                continue
+            if self.name != "web" and path.startswith("web/") and path not in keep_web:
                 continue
             target = self.copy / path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -120,18 +129,24 @@ class Run:
     ) -> subprocess.CompletedProcess[str]:
         environment = self.env(extra_env)
         label = " ".join(Path(a).name if a.startswith("/") else a for a in argv)[:120]
-        try:
-            proc = subprocess.run(
-                list(argv),
-                cwd=self.copy,
-                env=environment,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                start_new_session=True,
-            )
-        except subprocess.TimeoutExpired as error:
-            raise DriveFailure(f"`{label}` timed out after {timeout}s") from error
+        with subprocess.Popen(
+            list(argv),
+            cwd=self.copy,
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        ) as child:
+            try:
+                stdout, stderr = child.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired as error:
+                # A browser or build can have workers of its own.
+                with suppress(ProcessLookupError):
+                    os.killpg(child.pid, signal.SIGKILL)
+                child.communicate()
+                raise DriveFailure(f"`{label}` timed out after {timeout}s") from error
+            proc = subprocess.CompletedProcess(list(argv), child.returncode, stdout, stderr)
         self.step += 1
         record = {
             "argv": list(argv),

@@ -17,7 +17,7 @@ export function createJsonFileCache<T>({ relativePath, ttlMs }: JsonFileCacheOpt
   get: () => Promise<T>;
 } {
   const localPath =
-    process.env.NODE_ENV === "production"
+    process.env.NODE_ENV === "production" && process.env.FOLIO_SYNTHETIC !== "true"
       ? `/app/data/${relativePath}`
       : join(process.cwd(), "..", "data", relativePath);
 

@@ -7,12 +7,15 @@ import json
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from estate_value_index.exceptions import DataError
-from estate_value_index.utils.clients import BigQueryClient, get_bq_client
+from estate_value_index.utils.clients import get_bq_client
 from estate_value_index.utils.gcs import GCSClient, is_gcs_enabled
 from estate_value_index.utils.settings import get_settings
+
+if TYPE_CHECKING:
+    from estate_value_index.utils.clients import BigQueryClient
 
 logger = logging.getLogger(__name__)
 

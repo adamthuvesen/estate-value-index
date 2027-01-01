@@ -1,0 +1,856 @@
+import type { DistrictMap } from "./types";
+
+// The polygons cover residential clusters in the local archive. Administrative
+// districts can extend far beyond these informal groups, especially to the south.
+const hagersten: DistrictMap = {
+  id: "hagersten-liljeholmen",
+  name: "Hägersten–Liljeholmen",
+  aliases: ["Hägersten"],
+  zones: [
+    {
+      id: "hagersten-liljeholmen-grondal",
+      name: "Gröndal",
+      aliases: ["Gröndal Strand", "Ekensberg"],
+      label: [-373, 1576],
+      ring: [
+        [-757, 1538],
+        [-562, 1505],
+        [-470, 1460],
+        [-331, 1414],
+        [-109, 1450],
+        [-82, 1584],
+        [31, 1598],
+        [-127, 1708],
+        [-255, 1705],
+        [-453, 1679],
+        [-674, 1720],
+      ],
+      note: "The waterfront from Ekensberg east towards the inlet by Liljeholmen, north of Trekanten.",
+    },
+    {
+      id: "hagersten-liljeholmen-liljeholmen",
+      name: "Liljeholmen",
+      aliases: ["Nybohov", "Liljeholmen Nybohov", "Nybodahöjden"],
+      label: [-29, 1809],
+      ring: [
+        [-255, 1705],
+        [-127, 1708],
+        [31, 1598],
+        [202, 1622],
+        [142, 1756],
+        [79, 1884],
+        [179, 2026],
+        [147, 2070],
+        [10, 2140],
+        [-62, 1960],
+        [-207, 1914],
+      ],
+      note: "Liljeholmstorget and Nybohov, extending south to Nybodahöjden. The waterfront east of the main road is separate.",
+    },
+    {
+      id: "hagersten-liljeholmen-kaj",
+      name: "Liljeholmskajen",
+      aliases: ["Marievik", "Liljehomskajen", "Liljeholmskajen Liljeholmen"],
+      label: [240, 1918],
+      ring: [
+        [142, 1756],
+        [228, 1778],
+        [326, 1827],
+        [393, 1935],
+        [392, 2060],
+        [179, 2026],
+        [79, 1884],
+      ],
+      note: "Marievik and the quay around Sjöviksvägen. The northern slope of Årstaberg is a transition area.",
+    },
+    {
+      id: "hagersten-liljeholmen-aspudden",
+      name: "Aspudden",
+      aliases: ["Örnsberg", "Örnsberg Aspudden"],
+      label: [-537, 1860],
+      ring: [
+        [-823, 1826],
+        [-674, 1720],
+        [-453, 1679],
+        [-255, 1705],
+        [-207, 1914],
+        [-298, 1980],
+        [-475, 1992],
+        [-634, 2050],
+        [-771, 1998],
+      ],
+      note: "The residential stretch along Hägerstensvägen including Örnsberg, south of the Gröndal ridge.",
+    },
+    {
+      id: "hagersten-liljeholmen-kransen",
+      name: "Midsommarkransen",
+      aliases: ["Gamla Midsommarkransen"],
+      label: [-230, 2075],
+      ring: [
+        [-634, 2050],
+        [-475, 1992],
+        [-298, 1980],
+        [-207, 1914],
+        [-62, 1960],
+        [10, 2140],
+        [-195, 2244],
+        [-296, 2214],
+        [-444, 2136],
+        [-553, 2102],
+      ],
+      note: "Old Midsommarkransen and the streets around Svandammsvägen. The western blocks share names with Telefonplan.",
+    },
+    {
+      id: "hagersten-liljeholmen-telefon",
+      name: "Telefonplan",
+      label: [-468, 2224],
+      ring: [
+        [-634, 2050],
+        [-553, 2102],
+        [-444, 2136],
+        [-296, 2214],
+        [-195, 2244],
+        [-303, 2344],
+        [-636, 2335],
+        [-701, 2200],
+      ],
+      note: "Around the former Ericsson works and south towards Hökmossen. Review the split with Midsommarkransen.",
+    },
+    {
+      id: "hagersten-liljeholmen-hok",
+      name: "Hökmossen",
+      label: [-490, 2458],
+      ring: [
+        [-636, 2335],
+        [-303, 2344],
+        [-390, 2509],
+        [-605, 2586],
+        [-724, 2524],
+      ],
+      note: "The blocks around Hökmossevägen south of Telefonplan. Coverage ends near the western edge of the archive.",
+    },
+  ],
+  roads: [
+    [
+      "Gröndalsvägen",
+      [
+        [-706, 1558],
+        [-625, 1585],
+        [-530, 1558],
+        [-280, 1557],
+        [-150, 1530],
+        [-130, 1650],
+      ],
+    ],
+    [
+      "Hägerstensvägen",
+      [
+        [-786, 1995],
+        [-510, 1955],
+        [-308, 1937],
+        [-211, 1914],
+      ],
+    ],
+    [
+      "Blommensbergsvägen",
+      [
+        [-556, 1940],
+        [-503, 1895],
+        [-305, 1760],
+        [-200, 1733],
+      ],
+    ],
+    [
+      "Tellusborgsvägen",
+      [
+        [-385, 2290],
+        [-325, 2125],
+        [-275, 2050],
+        [-170, 2015],
+      ],
+    ],
+    [
+      "Hökmossevägen",
+      [
+        [-630, 2535],
+        [-510, 2485],
+        [-435, 2410],
+      ],
+    ],
+    [
+      "Vattenledningsvägen",
+      [
+        [-280, 2140],
+        [-217, 2053],
+        [-180, 2020],
+      ],
+    ],
+    [
+      "Sjöviksvägen",
+      [
+        [137, 1816],
+        [220, 1900],
+        [335, 1940],
+        [370, 2020],
+      ],
+    ],
+    [
+      "Nybohovsbacken",
+      [
+        [-162, 1849],
+        [-62, 1799],
+        [59, 1809],
+      ],
+    ],
+    [
+      "Telefonvägen",
+      [
+        [-414, 2208],
+        [-337, 2140],
+      ],
+    ],
+  ],
+  water: [
+    [
+      [-885, 1500],
+      [-410, 1350],
+      [-119, 1350],
+      [-50, 1528],
+      [231, 1530],
+      [275, 1687],
+      [328, 1810],
+      [228, 1778],
+      [142, 1756],
+      [202, 1622],
+      [31, 1598],
+      [-82, 1584],
+      [-109, 1450],
+      [-331, 1414],
+      [-470, 1460],
+      [-562, 1505],
+      [-757, 1538],
+      [-845, 1726],
+    ],
+    [
+      [-355, 1657],
+      [-209, 1616],
+      [-112, 1676],
+      [-183, 1754],
+      [-319, 1723],
+    ],
+  ],
+  parks: [
+    [
+      [-767, 1660],
+      [-563, 1637],
+      [-478, 1743],
+      [-578, 1763],
+      [-777, 1745],
+    ],
+    [
+      [-164, 1545],
+      [-122, 1523],
+      [-65, 1590],
+      [-127, 1631],
+    ],
+  ],
+};
+const arsta: DistrictMap = {
+  id: "arsta-johanneshov",
+  name: "Årsta–Johanneshov",
+  aliases: ["Johanneshov"],
+  zones: [
+    {
+      id: "arsta-johanneshov-berg",
+      name: "Årstaberg",
+      label: [251, 2095],
+      ring: [
+        [147, 2070],
+        [179, 2026],
+        [392, 2060],
+        [297, 2144],
+        [151, 2230],
+      ],
+      note: "The railway approach to Årstaberg, between Liljeholmskajen and western Årsta.",
+    },
+    {
+      id: "arsta-johanneshov-arsta",
+      name: "Årsta",
+      aliases: ["Centrala Årsta"],
+      label: [650, 2245],
+      ring: [
+        [151, 2230],
+        [297, 2144],
+        [392, 2060],
+        [560, 2010],
+        [829, 2053],
+        [1064, 2118],
+        [1049, 2275],
+        [980, 2417],
+        [819, 2524],
+        [607, 2503],
+        [436, 2407],
+      ],
+      note: "The neighbourhood around Årsta torg from the railway towards Gullmarsplan, including the Årstaskogen slope.",
+    },
+    {
+      id: "arsta-johanneshov-gull",
+      name: "Gullmarsplan",
+      label: [1150, 2196],
+      ring: [
+        [1064, 2118],
+        [1158, 2108],
+        [1299, 2162],
+        [1286, 2268],
+        [1180, 2300],
+        [1049, 2275],
+      ],
+      note: "The transport hub and residential streets around Gullmarsvägen directly south of the bridges.",
+    },
+    {
+      id: "arsta-johanneshov-globen",
+      name: "Globen",
+      label: [1140, 2381],
+      ring: [
+        [1049, 2275],
+        [1180, 2300],
+        [1286, 2268],
+        [1318, 2382],
+        [1309, 2512],
+        [1189, 2595],
+        [980, 2417],
+      ],
+      note: "The blocks around Konstgjutarvägen and the arena, between Gullmarsplan and Enskede gård.",
+    },
+    {
+      id: "arsta-johanneshov-skarm",
+      name: "Skärmarbrink",
+      label: [1366, 2316],
+      ring: [
+        [1299, 2162],
+        [1366, 2205],
+        [1474, 2374],
+        [1415, 2419],
+        [1318, 2382],
+        [1286, 2268],
+      ],
+      note: "The western end of the Hammarbyhöjden ridge, around the rail junction and the lower end of Olaus Magnus väg.",
+    },
+    {
+      id: "arsta-johanneshov-blasut",
+      name: "Blåsut",
+      label: [1414, 2519],
+      ring: [
+        [1318, 2382],
+        [1415, 2419],
+        [1474, 2374],
+        [1542, 2557],
+        [1485, 2614],
+        [1374, 2610],
+        [1309, 2512],
+      ],
+      note: "The blocks on the eastern side of Nynäsvägen between Skärmarbrink and Dalen.",
+    },
+  ],
+  roads: [
+    [
+      "Årstavägen",
+      [
+        [385, 2113],
+        [500, 2215],
+        [650, 2300],
+        [758, 2390],
+      ],
+    ],
+    [
+      "Sköntorpsvägen",
+      [
+        [615, 2138],
+        [695, 2115],
+        [800, 2215],
+        [943, 2212],
+      ],
+    ],
+    [
+      "Gullmarsvägen",
+      [
+        [904, 2140],
+        [1030, 2190],
+        [1150, 2215],
+      ],
+    ],
+    [
+      "Sandfjärdsgatan",
+      [
+        [450, 2328],
+        [580, 2420],
+        [705, 2465],
+      ],
+    ],
+    [
+      "Hjälmarsvägen",
+      [
+        [648, 2270],
+        [735, 2180],
+      ],
+    ],
+    [
+      "Nynäsvägen",
+      [
+        [1240, 2180],
+        [1318, 2382],
+        [1374, 2610],
+      ],
+    ],
+    [
+      "Pastellvägen",
+      [
+        [1335, 2430],
+        [1355, 2555],
+      ],
+    ],
+    [
+      "Olaus Magnus väg",
+      [
+        [1320, 2199],
+        [1450, 2260],
+        [1545, 2280],
+      ],
+    ],
+    [
+      "Konstgjutarvägen",
+      [
+        [1072, 2360],
+        [1110, 2375],
+        [1170, 2330],
+      ],
+    ],
+  ],
+  parks: [
+    [
+      [370, 2070],
+      [464, 2010],
+      [840, 2031],
+      [974, 2124],
+      [843, 2128],
+      [686, 2085],
+      [478, 2113],
+    ],
+  ],
+  water: [
+    [
+      [81, 1897],
+      [619, 1850],
+      [1187, 1998],
+      [1046, 2077],
+      [811, 2018],
+      [560, 1976],
+      [378, 2032],
+    ],
+  ],
+  stations: [
+    ["Gullmarsplan", 1196, 2207],
+    ["Globen", 1134, 2411],
+  ],
+};
+const enskede: DistrictMap = {
+  id: "enskede",
+  name: "Enskede",
+  zones: [
+    {
+      id: "enskede-gard",
+      name: "Enskede gård",
+      label: [1001, 2622],
+      ring: [
+        [819, 2524],
+        [980, 2417],
+        [1189, 2595],
+        [1061, 2750],
+        [812, 2727],
+      ],
+      note: "The residential area between the old estate and the ridge below the arena district.",
+    },
+    {
+      id: "enskede-gamla",
+      name: "Gamla Enskede",
+      label: [1220, 2831],
+      ring: [
+        [1061, 2750],
+        [1189, 2595],
+        [1309, 2512],
+        [1374, 2610],
+        [1444, 2900],
+        [1580, 3013],
+        [1201, 2985],
+        [1032, 2941],
+      ],
+      note: "The garden suburb around Handelsvägen and Stockholmsvägen, predominantly west of Nynäsvägen.",
+    },
+    {
+      id: "enskede-dalen",
+      name: "Enskededalen",
+      aliases: ["Dalen"],
+      label: [1619, 2779],
+      ring: [
+        [1374, 2610],
+        [1485, 2614],
+        [1542, 2557],
+        [1770, 2590],
+        [1857, 2851],
+        [1766, 3013],
+        [1580, 3013],
+        [1444, 2900],
+      ],
+      note: "Dalen and the streets east of Nynäsvägen towards the wooded edge of Enskededalen.",
+    },
+    {
+      id: "enskede-stureby",
+      name: "Stureby",
+      label: [639, 3032],
+      ring: [
+        [364, 2855],
+        [515, 2730],
+        [812, 2727],
+        [870, 3027],
+        [851, 3401],
+        [609, 3370],
+        [466, 3145],
+      ],
+      note: "From Sågverksgatan south to the residential blocks around Skönviksvägen. The eastern edge meets Svedmyra.",
+    },
+    {
+      id: "enskede-sved",
+      name: "Svedmyra",
+      label: [1002, 3161],
+      ring: [
+        [812, 2727],
+        [1061, 2750],
+        [1032, 2941],
+        [1201, 2985],
+        [1125, 3186],
+        [1088, 3351],
+        [851, 3401],
+        [870, 3027],
+      ],
+      note: "Around Svedmyra and the blocks towards Tussmötevägen. The northern stretch is a transition with Enskedefältet.",
+    },
+  ],
+  roads: [
+    [
+      "Nynäsvägen",
+      [
+        [1351, 2555],
+        [1374, 2610],
+        [1444, 2900],
+        [1518, 3057],
+      ],
+    ],
+    [
+      "Sockenvägen",
+      [
+        [872, 2730],
+        [1080, 2820],
+        [1165, 2875],
+        [1440, 2960],
+        [1730, 2945],
+      ],
+    ],
+    [
+      "Handelsvägen",
+      [
+        [1120, 2900],
+        [1230, 2815],
+        [1320, 2774],
+      ],
+    ],
+    [
+      "Kyrkogårdsvägen",
+      [
+        [1540, 2750],
+        [1590, 2920],
+        [1635, 2975],
+      ],
+    ],
+    [
+      "Sågverksgatan",
+      [
+        [499, 2850],
+        [517, 2900],
+        [492, 2987],
+      ],
+    ],
+    [
+      "Bäckaskiftsvägen",
+      [
+        [600, 3110],
+        [615, 3170],
+        [600, 3238],
+      ],
+    ],
+    [
+      "Tussmötevägen",
+      [
+        [755, 2952],
+        [900, 2975],
+        [973, 2985],
+      ],
+    ],
+    [
+      "Enskedevägen",
+      [
+        [1005, 3030],
+        [970, 3190],
+        [913, 3300],
+      ],
+    ],
+    [
+      "Grusåsgränd",
+      [
+        [1440, 2620],
+        [1490, 2650],
+        [1510, 2690],
+      ],
+    ],
+  ],
+  parks: [
+    [
+      [1050, 2753],
+      [1025, 2902],
+      [829, 2920],
+      [791, 2803],
+    ],
+    [
+      [1460, 2998],
+      [1713, 2997],
+      [1691, 3260],
+      [1480, 3190],
+    ],
+  ],
+};
+const skarpnack: DistrictMap = {
+  id: "skarpnack",
+  name: "Skarpnäck",
+  aliases: ["Skarpnäcks stadsdelsområde"],
+  zones: [
+    {
+      id: "skarpnack-hammarby",
+      name: "Hammarbyhöjden",
+      aliases: ["Hammarbyhöjden Johanneshov"],
+      label: [1626, 2332],
+      ring: [
+        [1299, 2162],
+        [1505, 2136],
+        [1688, 2160],
+        [1915, 2250],
+        [1892, 2349],
+        [1790, 2460],
+        [1780, 2541],
+        [1542, 2557],
+        [1474, 2374],
+        [1366, 2205],
+      ],
+      note: "The blocks around Finn Malmgrens väg above Hammarby Sjöstad. The western slope meets Skärmarbrink.",
+    },
+    {
+      id: "skarpnack-bjork",
+      name: "Björkhagen",
+      label: [1950, 2479],
+      ring: [
+        [1915, 2250],
+        [2044, 2258],
+        [2107, 2459],
+        [2068, 2693],
+        [1900, 2659],
+        [1780, 2541],
+        [1790, 2460],
+        [1892, 2349],
+      ],
+      note: "The residential blocks around the Björkhagen centre and Ystadsvägen, ending at the forest edge.",
+    },
+  ],
+  roads: [
+    [
+      "Finn Malmgrens väg",
+      [
+        [1480, 2352],
+        [1620, 2345],
+        [1685, 2340],
+        [1805, 2310],
+        [1860, 2285],
+      ],
+    ],
+    [
+      "Petrejusvägen",
+      [
+        [1430, 2260],
+        [1495, 2240],
+        [1620, 2275],
+        [1650, 2305],
+      ],
+    ],
+    [
+      "Lidköpingsvägen",
+      [
+        [1518, 2424],
+        [1565, 2455],
+        [1620, 2455],
+        [1700, 2480],
+      ],
+    ],
+    [
+      "Ystadsvägen",
+      [
+        [1815, 2520],
+        [1885, 2585],
+        [1970, 2625],
+      ],
+    ],
+    [
+      "Ronnebyvägen",
+      [
+        [1912, 2372],
+        [1963, 2310],
+      ],
+    ],
+    [
+      "Olaus Magnus väg",
+      [
+        [1320, 2199],
+        [1450, 2260],
+        [1545, 2280],
+      ],
+    ],
+    [
+      "Kalmgatan",
+      [
+        [1400, 2200],
+        [1460, 2170],
+        [1545, 2170],
+      ],
+    ],
+  ],
+  parks: [
+    [
+      [1680, 2130],
+      [1976, 2170],
+      [2025, 2227],
+      [1900, 2253],
+      [1749, 2200],
+    ],
+    [
+      [2044, 2258],
+      [2235, 2260],
+      [2238, 2715],
+      [2068, 2693],
+      [2107, 2459],
+    ],
+  ],
+};
+const farsta: DistrictMap = {
+  id: "farsta",
+  name: "Farsta",
+  aliases: ["Farsta stadsdelsområde"],
+  zones: [
+    {
+      id: "farsta-tall",
+      name: "Tallkrogen",
+      label: [1312, 3203],
+      ring: [
+        [1201, 2985],
+        [1457, 3010],
+        [1491, 3234],
+        [1403, 3421],
+        [1147, 3392],
+        [1125, 3186],
+      ],
+      note: "The residential blocks around Hägervägen, north of Gubbängen. Local sale coverage here is limited.",
+    },
+    {
+      id: "farsta-gubb",
+      name: "Gubbängen",
+      label: [1215, 3593],
+      ring: [
+        [1147, 3392],
+        [1403, 3421],
+        [1517, 3600],
+        [1311, 3821],
+        [1090, 3780],
+        [985, 3548],
+      ],
+      note: "The neighbourhood around Gubbängens centrum and Majrovägen. No boundary is inferred for the rest of Farsta.",
+    },
+  ],
+  roads: [
+    [
+      "Hägervägen",
+      [
+        [1250, 3090],
+        [1255, 3170],
+        [1277, 3272],
+      ],
+    ],
+    [
+      "Bordsvägen",
+      [
+        [1157, 3510],
+        [1175, 3610],
+        [1180, 3676],
+      ],
+    ],
+    [
+      "Getfotsvägen",
+      [
+        [1105, 3588],
+        [1105, 3520],
+        [1170, 3495],
+      ],
+    ],
+    [
+      "Majrovägen",
+      [
+        [1072, 3684],
+        [1160, 3685],
+        [1287, 3670],
+      ],
+    ],
+    [
+      "Lingvägen",
+      [
+        [1255, 3506],
+        [1275, 3630],
+        [1257, 3728],
+      ],
+    ],
+    [
+      "Cirkelvägen",
+      [
+        [1301, 3568],
+        [1345, 3585],
+        [1371, 3620],
+      ],
+    ],
+  ],
+  parks: [
+    [
+      [1034, 3342],
+      [1154, 3314],
+      [1389, 3402],
+      [1399, 3452],
+      [1264, 3441],
+      [1132, 3427],
+      [1074, 3461],
+    ],
+    [
+      [1044, 3777],
+      [1311, 3821],
+      [1392, 3750],
+      [1419, 3852],
+      [1071, 3866],
+    ],
+  ],
+  stations: [
+    ["Tallkrogen", 1274, 3152],
+    ["Gubbängen", 1262, 3602],
+  ],
+};
+export const soderort: DistrictMap[] = [hagersten, arsta, enskede, skarpnack, farsta];

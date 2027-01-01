@@ -1,0 +1,1433 @@
+/* EVI navigation and shared register typography. */
+.folio .mast nav a,
+.folio .chapters button,
+.folio .chapters a,
+.folio .link,
+.folio .asOf button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+}
+.folio .mast nav a {
+  font-weight: 500;
+  font-size: 14px;
+  position: relative;
+  min-height: 44px;
+  color: var(--muted);
+}
+.folio .mast nav a span {
+  font: 11px var(--font-jetbrains-mono);
+}
+.folio .mast nav a:hover,
+.folio .mast nav a[aria-current],
+.folio .chapters [aria-current] {
+  color: var(--accent);
+}
+.folio .mast nav a[aria-current]:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  width: 100%;
+}
+.folio .chapters {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.folio .chapters button,
+.folio .chapters a {
+  font-size: 13px;
+  min-height: 38px;
+  font-weight: 500;
+}
+.folio .chapters a {
+  margin-left: auto;
+}
+.folio footer {
+  border-top: 1px solid var(--line);
+  padding: 26px 0 38px;
+}
+.folio footer button {
+  gap: 8px;
+}
+.folio .loading {
+  padding-top: 14vh;
+  font: 32px var(--serif);
+}
+.folio .explore,
+.folio .entry {
+  min-height: 72dvh;
+  padding: clamp(36px, 4.2vw, 68px) 0 50px;
+}
+.folio .folioHeading,
+.folio .controls,
+.folio .contextLine,
+.folio .controlGroup,
+.folio .directoryTools,
+.folio .pagination,
+.folio .addCurrent,
+.folio .keyline,
+.folio .plotHeader,
+.folio .search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.folio .folioHeading {
+  align-items: end;
+  margin-bottom: 28px;
+}
+.folio .folioHeading h1 {
+  font-size: clamp(52px, 5.6vw, 88px);
+  margin-top: 10px;
+  line-height: 1.02;
+}
+.folio .asOf {
+  text-align: right;
+  margin-bottom: 3px;
+}
+.folio .asOf button {
+  color: var(--good);
+  font-size: 13px;
+  min-height: 30px;
+}
+.folio .controls {
+  padding: 15px 0;
+  border-block: 1px solid var(--line);
+  border-top-color: var(--ink);
+}
+.folio .controlGroup {
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.folio .pick {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink);
+}
+.folio .pick svg {
+  position: absolute;
+  left: 14px;
+  pointer-events: none;
+  color: var(--muted);
+}
+.folio .pick:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  position: absolute;
+  right: 16px;
+  top: calc(50% - 5px);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.folio .pick select {
+  appearance: none;
+  padding: 0 34px 0 15px;
+  font-size: 13px;
+  border-radius: 30px;
+  border: 1px solid var(--line);
+  height: 39px;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.folio .pick svg + select {
+  padding-left: 36px;
+}
+.folio .pick select:hover {
+  background: var(--soft);
+}
+.folio .areaSelect {
+  max-width: 210px;
+}
+.folio .contextLine {
+  margin: 12px 0 28px;
+}
+.folio .contextLine small {
+  line-height: 1.6;
+}
+.folio .contextLine .link {
+  font-size: 13px;
+}
+.folio .explore[aria-busy="true"] .controls {
+  border-top-color: var(--accent);
+  opacity: 0.68;
+}
+.folio .endnote {
+  max-width: 88ch;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 36px 0 0;
+}
+.folio .endnote .link {
+  display: inline;
+}
+.folio .quietEmpty {
+  padding: 68px 0 92px;
+  border-bottom: 1px solid var(--line);
+}
+.folio .quietEmpty h2,
+.folio .quietEmpty h1 {
+  font-size: clamp(32px, 3.4vw, 52px);
+}
+.folio .quietEmpty p,
+.folio .entry p,
+.folio .addCurrent {
+  margin: 16px 0 24px;
+  line-height: 1.65;
+  font-size: 16px;
+  color: var(--muted);
+}
+.folio .primary {
+  gap: 10px;
+}
+.folio .explore .primary,
+.folio .entry .primary {
+  background: var(--accent);
+  border-radius: 28px;
+  padding-inline: 20px;
+  min-height: 44px;
+  color: var(--bg);
+}
+.folio .explore .primary:hover,
+.folio .entry .primary:hover {
+  background: var(--ink);
+}
+.folio .rowHead,
+.folio .timeAxis,
+.folio .plot .rule span {
+  font: 11px var(--font-jetbrains-mono);
+  color: var(--muted);
+}
+.folio .rowHead {
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+.folio .explore .sectionHead h2,
+.folio .twoColumns h2 {
+  font-size: clamp(32px, 2.8vw, 46px);
+}
+.folio .marketSpread,
+.folio .twoColumns {
+  display: grid;
+  grid-template-columns: 39% 61%;
+  padding: 14px 0 46px;
+  border-bottom: 1px solid var(--ink);
+}
+.folio .marketLead {
+  padding-right: clamp(28px, 4vw, 66px);
+}
+.folio .bigNumber,
+.folio .salesLead strong,
+.folio .plotPrice,
+.folio .compareGrid strong,
+.folio .savedBand > span {
+  font: 400 clamp(52px, 5.2vw, 88px)/1.1 var(--serif);
+  letter-spacing: -0.047em;
+}
+.folio .bigNumber {
+  margin: 10px 0 5px;
+}
+.folio .bigNumber em,
+.folio .salesLead em {
+  font: inherit;
+  font-size: 0.55em;
+  color: var(--muted);
+}
+.folio .marketLead > p {
+  font-size: 18px;
+  color: var(--good);
+  font-weight: 500;
+}
+.folio .marketReading {
+  border-top: 1px solid var(--line);
+  margin-top: 29px;
+  padding-top: 24px;
+}
+.folio .marketReading h2 {
+  font-size: clamp(26px, 2.1vw, 36px);
+}
+.folio .marketReading p,
+.folio .explainAsk {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.68;
+  margin: 12px 0 16px;
+}
+.folio .plotSection {
+  padding-left: clamp(28px, 4vw, 66px);
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.folio .plotHeader {
+  align-items: start;
+}
+.folio .plotPrice {
+  font-size: clamp(28px, 2.4vw, 40px);
+  margin-top: 6px;
+}
+.folio .plotPrice small {
+  display: inline;
+  font: 13px var(--font-inter);
+  letter-spacing: 0;
+  margin-left: 5px;
+  white-space: nowrap;
+}
+.folio .plot {
+  height: 184px;
+  position: relative;
+  margin: 28px 10px 0 50px;
+  color: var(--good);
+}
+.folio .plot .rule {
+  position: absolute;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.folio .plot .rule span {
+  position: absolute;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.folio .plot svg,
+.folio .plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.folio .plot input {
+  opacity: 0;
+  cursor: crosshair;
+  appearance: none;
+  z-index: 2;
+  touch-action: pan-y;
+}
+.folio .plot:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+.folio .sample {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 0;
+}
+.folio .sample span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--accent);
+}
+.folio .sample i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 1.6px solid currentColor;
+  background: var(--bg);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+.folio .sample i[data-active="true"] {
+  width: 13px;
+  height: 13px;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.folio .sample b {
+  position: absolute;
+  bottom: 0;
+  background: var(--good);
+  width: 12px;
+  left: -6px;
+}
+.folio .volume,
+.folio .timeAxis {
+  display: flex;
+  justify-content: space-between;
+  margin: 12px 10px 0 50px;
+}
+.folio .volume {
+  height: 36px;
+  align-items: end;
+  margin-inline: 45px 5px;
+}
+.folio .volume i {
+  width: 10px;
+  background: color-mix(in srgb, var(--good) 34%, transparent);
+}
+.folio .volume i[data-active="true"],
+.folio .sample b[data-active="true"] {
+  background: var(--accent);
+}
+.folio .plotSection > small {
+  margin-top: 18px;
+  text-align: right;
+  font-size: 12px;
+}
+.folio .twoColumns {
+  grid-template-columns: 1fr 1fr;
+  padding: 42px 0;
+  border-bottom-color: var(--line);
+}
+.folio .twoColumns > section:first-child {
+  padding-right: clamp(32px, 4vw, 64px);
+  border-right: 1px solid var(--line);
+}
+.folio .twoColumns > section + section {
+  padding-left: clamp(32px, 4vw, 64px);
+}
+.folio .twoColumns h2 {
+  margin-bottom: 20px;
+}
+.folio .groupRow,
+.folio .askRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.05fr 1.5fr 1fr;
+  gap: 12px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.folio .groupRow > span:not(:first-child),
+.folio .askRow > span:last-child {
+  text-align: right;
+}
+.folio .groupRow:not(.rowHead) span:nth-child(2) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.folio .inkBar {
+  display: block;
+  flex: 1;
+  height: 6px;
+  background: var(--soft);
+}
+.folio .inkBar i {
+  display: block;
+  background: var(--good);
+  height: 100%;
+}
+.folio .segments {
+  display: flex;
+  height: 18px;
+  overflow: hidden;
+  margin: 24px 0 15px;
+}
+.folio .twoColumns [data-ask="below"] {
+  background: var(--good);
+}
+.folio .twoColumns [data-ask="equal"] {
+  background: var(--muted);
+}
+.folio .twoColumns [data-ask="above"] {
+  background: var(--accent);
+}
+.folio .askRow {
+  grid-template-columns: 10px 1fr auto 65px;
+}
+.folio .askRow i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.folio .twoColumns section > small {
+  margin-top: 12px;
+}
+.folio .otherAreas,
+.folio .recentHeading {
+  padding-top: 40px;
+}
+.folio .otherAreas .sectionHead,
+.folio .recentHeading {
+  margin-bottom: 22px;
+}
+.folio .otherAreas .sectionHead {
+  flex-wrap: wrap;
+}
+.folio .nearDistrict {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.35fr) 1fr 1fr 1fr 20px;
+  border-bottom: 1px solid var(--line);
+  padding: 18px 0;
+  gap: 12px;
+}
+.folio .nearDistrict > span:first-child {
+  font: 24px var(--serif);
+  letter-spacing: -0.02em;
+}
+.folio .nearDistrict > span:nth-last-child(2) {
+  text-align: right;
+}
+.folio .spark {
+  height: 30px;
+  width: 100%;
+  max-width: 120px;
+  color: var(--good);
+  overflow: visible;
+}
+
+.folio .directoryTools {
+  margin: 32px 0 16px;
+}
+.folio .search {
+  position: relative;
+  justify-content: start;
+  flex: 1;
+  max-width: 380px;
+  margin-right: auto;
+  border-bottom: 1px solid var(--ink);
+  color: var(--muted);
+  gap: 10px;
+  min-width: 0;
+}
+.folio .search input {
+  padding: 10px 0;
+  font: 23px var(--serif);
+  color: var(--ink);
+  min-width: 0;
+  width: 100%;
+  border: none;
+  background: none;
+}
+.folio .search input::placeholder {
+  color: var(--muted);
+}
+.folio .directory,
+.folio .saleLedger {
+  margin-top: 14px;
+}
+.folio .district {
+  display: flex;
+  align-items: center;
+}
+.folio .districtLine,
+.folio .transaction {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  text-align: right;
+  grid-template-columns: minmax(160px, 2fr) 0.7fr 1fr 1fr 1fr 0.8fr 20px;
+  width: 100%;
+  padding: 19px 0;
+}
+.folio .districtLine > span:first-child,
+.folio .transaction > span:first-child {
+  text-align: left;
+}
+.folio .districtLine > span:nth-child(3) {
+  justify-self: end;
+  width: 84%;
+  max-width: 125px;
+}
+.folio .district .districtLine > span:first-child,
+.folio button.transaction > span:first-child {
+  font: 24px/1.18 var(--serif);
+  letter-spacing: -0.02em;
+}
+.folio .districtLine:not(.rowHead),
+.folio button.transaction {
+  font-size: 15px;
+  font-weight: 450;
+}
+.folio .district,
+.folio .transaction {
+  border-bottom: 1px solid var(--line);
+}
+.folio .directory .rowHead,
+.folio .transaction.rowHead {
+  border-bottom: 1px solid var(--ink);
+  padding-block: 13px;
+}
+.folio .districtLine small,
+.folio .transaction > span:first-child small,
+.folio .transaction > span:nth-child(5) small {
+  display: none;
+}
+.folio .directory .compareTick {
+  width: var(--tick-size);
+  height: var(--tick-size);
+  flex-shrink: 0;
+  margin-right: calc(var(--compare) - var(--tick-size));
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.folio .compareTick[aria-pressed="true"] {
+  background: var(--good);
+  border-color: var(--good);
+  color: var(--bg);
+}
+.folio .compareTick:hover {
+  border-color: var(--good);
+}
+.folio .compareStrip {
+  scroll-margin-top: calc(var(--mast) + 12px);
+  background: var(--soft);
+  padding: 24px 28px;
+  margin-top: 24px;
+}
+.folio .compareGrid {
+  display: grid;
+  margin-top: 20px;
+  gap: 20px;
+}
+.folio .compareGrid > div {
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+}
+.folio .compareGrid > div:first-child {
+  padding: 0;
+  border: none;
+}
+.folio .compareGrid button {
+  max-width: 100%;
+  font-size: 15px;
+  gap: 12px;
+  color: var(--good);
+}
+.folio .compareGrid strong {
+  display: block;
+  font-size: 38px;
+  margin-top: 10px;
+}
+.folio .compareGrid b {
+  display: block;
+  font-size: 16px;
+  margin-top: 12px;
+}
+.folio .compareGrid .inkBar {
+  margin-top: 18px;
+  background: var(--line);
+}
+.folio .salesLead {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  padding: 12px 0 26px;
+  gap: 22px;
+}
+.folio .salesLead .pick {
+  justify-self: start;
+}
+.folio .salesLead strong {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(32px, 3.3vw, 56px);
+}
+.folio .salesLead > div + div {
+  padding-left: 22px;
+  border-left: 1px solid var(--line);
+}
+.folio #saleList {
+  scroll-margin-top: calc(var(--mast) + 14px);
+}
+.folio .transaction,
+.folio button.transaction {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1.2fr 0.95fr 1.15fr 0.8fr 18px;
+  text-align: right;
+}
+.folio .transaction > span:nth-child(2),
+.folio .transaction > span:nth-child(3) {
+  text-align: left;
+}
+.folio .transaction > span:nth-child(5) {
+  white-space: nowrap;
+}
+.folio .transaction:not(.rowHead) > span:nth-child(5) {
+  font-weight: 600;
+}
+.folio button.transaction:hover,
+.folio .district:hover {
+  background: var(--soft);
+}
+.folio .pagination {
+  margin-top: 26px;
+}
+.folio .pagination .icon,
+.folio .savedHome .icon {
+  border-radius: 50%;
+}
+.folio .entry {
+  display: grid;
+  grid-template-columns: 42% 50%;
+  justify-content: space-between;
+  align-items: start;
+}
+.folio .entry h1 {
+  font-size: clamp(42px, 4.7vw, 78px);
+  margin: 16px 0;
+}
+.folio .entry > div:first-child {
+  position: sticky;
+  top: calc(var(--mast) + 34px);
+}
+.folio .entry .fieldGrid {
+  gap: 4px 18px;
+}
+.folio .entry .primary {
+  color: var(--bg);
+}
+.folio .entry .choice {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+}
+.folio .keyline {
+  justify-content: start;
+  gap: 24px;
+  padding: 24px 0;
+  border-block: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.folio .keyline span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.folio .swatch,
+.folio .commonAxis i {
+  background: repeating-linear-gradient(-55deg, var(--good) 0 1px, transparent 1px 4px);
+}
+.folio .swatch {
+  width: 23px;
+  height: 12px;
+}
+.folio .askPin,
+.folio .commonAxis b {
+  width: 2px;
+  height: 16px;
+  background: var(--accent);
+}
+.folio .bidPin,
+.folio .commonAxis em {
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.folio .savedHome {
+  display: grid;
+  grid-template-columns: 1.2fr 1.4fr 0.6fr 42px;
+  gap: 32px;
+  padding: 32px 0;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.folio .openSaved {
+  font: clamp(24px, 2.2vw, 34px) var(--serif);
+  letter-spacing: -0.026em;
+  gap: 10px;
+  text-align: left;
+  margin-bottom: 9px;
+}
+.folio .savedHome p {
+  margin-top: 8px;
+}
+.folio .savedBand > span {
+  font-size: 28px;
+}
+.folio .commonAxis {
+  height: 20px;
+  background: var(--soft);
+  position: relative;
+  margin: 9px 0;
+}
+.folio .commonAxis > * {
+  position: absolute;
+  top: 0;
+}
+.folio .commonAxis b {
+  height: 30px;
+  top: -5px;
+}
+.folio .commonAxis i {
+  height: 100%;
+}
+.folio .commonAxis em {
+  top: 5px;
+  transform: translateX(-50%);
+}
+.folio .savedDraft strong {
+  font: 24px var(--serif);
+  display: block;
+  margin: 4px 0;
+}
+@media (max-width: 1080px) {
+  .folio .plotHeader {
+    align-items: start;
+    flex-direction: column-reverse;
+  }
+  .folio .marketSpread {
+    grid-template-columns: 42% 58%;
+  }
+  .folio .districtLine,
+  .folio .transaction,
+  .folio button.transaction {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .folio .districtLine.rowHead,
+  .folio .transaction.rowHead {
+    font-size: 10px;
+  }
+  .folio .transaction,
+  .folio button.transaction {
+    grid-template-columns: 1.23fr 1fr 1fr 0.95fr 1.1fr 0.75fr 16px;
+  }
+  .folio .mast nav {
+    margin: 0;
+    gap: 16px;
+  }
+  .folio .mast nav a {
+    font-size: 13px;
+  }
+  .folio .salesLead {
+    gap: 14px;
+  }
+  .folio .saleLedger button.transaction > span:first-child {
+    font-size: 21px;
+  }
+}
+@media (max-width: 800px) {
+  .folio .paper .mast nav {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    order: 3;
+  }
+  .folio .mast nav a {
+    font-size: 13px;
+    min-height: 42px;
+    gap: 4px;
+  }
+  .folio .chapters {
+    gap: 18px;
+    min-height: 40px;
+  }
+  .folio .chapters button,
+  .folio .chapters a {
+    font-size: 12px;
+  }
+  .folio .chapters a {
+    font-size: 0;
+    gap: 0;
+    min-width: 32px;
+    justify-content: center;
+  }
+  .folio .folioHeading {
+    margin-bottom: 20px;
+    align-items: start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .folio .folioHeading h1 {
+    font-size: clamp(43px, 10vw, 62px);
+  }
+  .folio .asOf {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+    gap: 8px;
+  }
+  .folio .asOf button,
+  .folio .asOf small {
+    font-size: 12px;
+  }
+  .folio .controls {
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .folio .controlGroup {
+    gap: 7px;
+  }
+  .folio .pick select {
+    font-size: 12px;
+    height: 38px;
+  }
+  .folio .contextLine {
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .folio .contextLine small {
+    font-size: 12px;
+  }
+  .folio .marketSpread,
+  .folio .twoColumns,
+  .folio .entry {
+    display: block;
+  }
+  .folio .marketLead,
+  .folio .twoColumns > section:first-child {
+    padding-right: 0;
+    border-right: none;
+  }
+  .folio .plotSection,
+  .folio .twoColumns > section + section {
+    padding: 26px 0 0;
+    margin-top: 28px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .folio .marketSpread {
+    padding: 0 0 32px;
+  }
+  .folio .marketReading {
+    margin-top: 19px;
+    padding-top: 20px;
+  }
+  .folio .marketLead > p {
+    font-size: 16px;
+  }
+  .folio .plot {
+    height: 160px;
+    margin-top: 22px;
+    margin-left: 43px;
+  }
+  .folio .plotSection > small {
+    text-align: left;
+  }
+  .folio .volume {
+    margin-left: 40px;
+  }
+  .folio .timeAxis {
+    margin-left: 43px;
+  }
+  .folio .volume i {
+    width: 6px;
+  }
+  .folio .sample i {
+    width: 6px;
+    height: 6px;
+  }
+  .folio .sample b {
+    width: 7px;
+    left: -3.5px;
+  }
+  .folio .twoColumns {
+    padding: 30px 0;
+  }
+  .folio .groupRow {
+    font-size: 13px;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 6px;
+  }
+  .folio .groupRow.rowHead {
+    font-size: 10px;
+  }
+  .folio .otherAreas,
+  .folio .recentHeading {
+    padding-top: 27px;
+  }
+  .folio .explore .sectionHead h2,
+  .folio .twoColumns h2 {
+    font-size: 28px;
+  }
+  .folio .sectionHead .link {
+    white-space: nowrap;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .folio .nearDistrict {
+    grid-template-columns: minmax(0, 1fr) auto 14px;
+    gap: 7px;
+  }
+  .folio .nearDistrict span:has(svg) {
+    display: none;
+  }
+  .folio .nearDistrict small {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .folio .nearDistrict > span:first-child {
+    font-size: 21px;
+  }
+  .folio .nearDistrict > span:nth-last-child(2),
+  .folio .nearDistrict > svg {
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+  .folio .nearDistrict > svg {
+    grid-column: 3;
+  }
+  .folio .salesLead {
+    grid-template-columns: 1fr 1fr 1fr;
+    padding: 0 0 10px;
+    gap: 20px 10px;
+  }
+  .folio .salesLead > div + div {
+    padding-left: 0;
+    border: none;
+  }
+  .folio .salesLead strong {
+    font-size: clamp(22px, 6.15vw, 30px);
+    white-space: nowrap;
+  }
+  .folio .salesLead .pick {
+    grid-column: 1/-1;
+  }
+  .folio .salesLead small {
+    font-size: 11px;
+  }
+  .folio .search {
+    gap: 6px;
+  }
+  .folio .search input {
+    font-size: 17px;
+  }
+  .folio .directoryTools .pick select {
+    font-size: 12px;
+    padding-left: 11px;
+    padding-right: 24px;
+  }
+  .folio .directoryTools .pick:after {
+    right: 11px;
+  }
+  .folio .directoryTools .pick svg {
+    display: none;
+  }
+  .folio .districtLine,
+  .folio .transaction,
+  .folio button.transaction {
+    padding: 15px 0;
+  }
+  .folio .districtLine > span:nth-child(2),
+  .folio .districtLine > span:nth-child(5),
+  .folio .districtLine > span:nth-child(6),
+  .folio .transaction > span:nth-child(2),
+  .folio .transaction > span:nth-child(4),
+  .folio .transaction > span:nth-child(6) {
+    display: none;
+  }
+  .folio .transaction,
+  .folio button.transaction {
+    grid-template-columns: minmax(0, 1fr) auto auto 12px;
+    gap: 10px;
+  }
+  .folio .districtLine small,
+  .folio .transaction > span:first-child small,
+  .folio .transaction > span:nth-child(5) small,
+  .folio .transaction > span:nth-child(3) small {
+    display: block;
+    font: 11px var(--font-inter);
+    letter-spacing: 0;
+    margin-top: 4px;
+  }
+  .folio .district .districtLine > span:first-child,
+  .folio .saleLedger button.transaction > span:first-child {
+    font-size: 19px;
+  }
+  .folio .transaction.rowHead {
+    display: none;
+  }
+  .folio .transaction > span:nth-child(3) {
+    font-size: 12px;
+  }
+  .folio .directory .rowHead > span {
+    white-space: nowrap;
+  }
+  .folio .compareStrip {
+    padding: 18px 14px;
+  }
+  .folio .compareGrid {
+    gap: 7px;
+  }
+  .folio .compareGrid > div {
+    padding-left: 7px;
+  }
+  .folio .compareGrid button,
+  .folio .compareGrid b {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .folio .compareGrid button {
+    min-height: 38px;
+    flex-direction: column-reverse;
+    align-items: start;
+  }
+  .folio .compareGrid strong {
+    font-size: 21px;
+  }
+  .folio .compareGrid small {
+    font-size: 11px;
+  }
+  .folio .entry > div:first-child {
+    position: static;
+    margin-bottom: 24px;
+  }
+  .folio .entry p {
+    font-size: 14px;
+    margin: 8px 0;
+  }
+  .folio .savedHome {
+    grid-template-columns: 1fr auto;
+    gap: 18px;
+  }
+  .folio .savedHome .icon {
+    grid-area: 1/2;
+  }
+  .folio .savedDraft,
+  .folio .savedBand {
+    grid-column: 1/-1;
+  }
+  .folio .keyline {
+    gap: 12px;
+    font-size: 11px;
+  }
+  .folio .addCurrent {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+@media (max-width: 410px) {
+  .folio .mast nav a {
+    font-size: 12px;
+  }
+  .folio .mast nav a span {
+    font-size: 10px;
+  }
+  .folio .asOf button,
+  .folio .asOf small {
+    font-size: 11px;
+  }
+  .folio .transaction,
+  .folio button.transaction {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .folio .saleLedger button.transaction > span:first-child {
+    font-size: 17px;
+  }
+  .folio .controls .pick svg {
+    display: none;
+  }
+  .folio .controls .pick svg + select {
+    padding-left: 12px;
+  }
+  .folio .controlGroup {
+    width: 100%;
+  }
+}
+.folio .sourceLine {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 1px dashed var(--muted);
+}
+.folio .sourceLine span {
+  position: absolute;
+  bottom: 102%;
+  font: 11px var(--font-jetbrains-mono);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  color: var(--muted);
+}
+.folio .plotSection .sourceNote {
+  font-size: 13px;
+  color: var(--accent);
+  margin: 16px 0 0;
+  text-align: right;
+}
+.folio .sourceNote + small {
+  margin-top: 5px;
+}
+.folio .controls .toggle,
+.folio .directoryTools .toggle {
+  flex-shrink: 0;
+}
+@media (max-width: 800px) {
+  .folio .plotSection .sourceNote {
+    text-align: left;
+  }
+  .folio .controlGroup {
+    max-width: 100%;
+  }
+  .folio .areaSelect {
+    flex: 1;
+    max-width: 200px;
+    min-width: 120px;
+  }
+  .folio .areaSelect select {
+    width: 100%;
+  }
+  .folio .compareGrid .inkBar {
+    display: block;
+  }
+  .folio .pick select {
+    padding-right: 27px;
+  }
+  .folio .pick:after {
+    right: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .folio .controlGroup {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    width: 100%;
+  }
+  .folio .controlGroup .pick,
+  .folio .controlGroup select {
+    width: 100%;
+    max-width: none;
+  }
+  .folio .controlGroup .pick svg {
+    display: none;
+  }
+  .folio .controlGroup .pick select {
+    padding-left: 13px;
+  }
+}
+.folio .asOf .areaRoute {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 13px;
+  width: fit-content;
+  margin: 0 0 3px auto;
+}
+.folio .asOf:has(.areaRoute) {
+  flex-wrap: wrap;
+}
+@media (max-width: 800px) {
+  .folio .asOf .areaRoute {
+    margin: 0;
+  }
+}
+
+/* The first and last columns keep disclosure, comparison and map actions
+   separate from report links. Neighbourhood values align with district totals. */
+.folio .reportTrail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.folio .explore .reportTrail .eyebrow {
+  max-width: 100%;
+}
+.folio .directory {
+  --disclosure: 35px;
+  --compare: 44px;
+  --tick-size: 30px;
+  --map-width: 46px;
+}
+.folio .directory[data-flat="true"] {
+  --disclosure: 0px;
+}
+.folio .directory .districtLine.rowHead {
+  padding-inline: calc(var(--compare) + var(--disclosure)) var(--map-width);
+}
+.folio .directory .districtLine {
+  min-width: 0;
+}
+.folio .district .districtLine > span:first-child,
+.folio .nearDistrict span:first-child,
+.folio .saleLedger button.transaction > span:first-child,
+.folio .compareGrid button {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.folio .districtLine .parentTag {
+  display: block;
+  font: 12px/1.35 var(--font-inter);
+  letter-spacing: 0;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.folio .expandDistrict,
+.folio .districtIndent {
+  flex: 0 0 var(--disclosure);
+}
+.folio .expandDistrict {
+  color: var(--good);
+  min-height: 44px;
+}
+.folio .districtMap {
+  flex: 0 0 var(--map-width);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+}
+.folio .areaFamily[data-open="true"] > .district {
+  border-color: var(--ink);
+  color: var(--good);
+}
+.folio .districtChildren {
+  background: var(--tint);
+}
+.folio .districtChildren .districtLine {
+  padding-block: 13px;
+}
+.folio .districtChildren .districtLine > span:first-child {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  font-size: 20px;
+}
+.folio .parentOnly {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 12px 10px calc(var(--compare) + var(--disclosure));
+  border-bottom: 1px solid var(--line);
+}
+.folio .parentOnly .link {
+  font-size: 13px;
+}
+.folio .marketReading .parentReading .link {
+  font-size: inherit;
+  display: inline;
+  margin: 0;
+  color: var(--good);
+}
+@media (min-width: 801px) and (max-width: 1020px) {
+  .folio .directory .districtLine {
+    gap: 10px;
+    grid-template-columns: minmax(132px, 1.6fr) 0.65fr 0.95fr 1fr 1fr 0.8fr 16px;
+  }
+  .folio .directory .districtLine > span:first-child {
+    font-size: 20px;
+  }
+  .folio .directory .districtLine.rowHead {
+    font-size: 10px;
+  }
+}
+@media (max-width: 800px) {
+  .folio .directory {
+    --disclosure: 32px;
+    --compare: 36px;
+    --tick-size: 28px;
+    --map-width: 38px;
+  }
+  .folio .directoryTools {
+    margin-top: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 12px;
+  }
+  .folio .directoryTools .toggle {
+    grid-column: span 2;
+  }
+  .folio .directoryTools .toggle button {
+    flex: 1;
+  }
+  .folio .directoryTools .search {
+    width: 100%;
+    max-width: none;
+  }
+  .folio .directory .districtLine {
+    grid-template-columns: minmax(0, 1fr) 15% auto 12px;
+    gap: 8px;
+  }
+  .folio .directory .rowHead > span:nth-child(3) {
+    display: none;
+  }
+  .folio .directory .rowHead > span:nth-child(4) {
+    grid-column: 3;
+  }
+  .folio .districtChildren .districtLine > span:first-child {
+    font-size: 18px;
+    padding-left: 9px;
+  }
+  .folio .nearDistrict span:nth-last-child(2) {
+    font-size: 13px;
+  }
+  .folio .parentOnly {
+    padding: 10px 12px;
+  }
+  .folio .parentOnly small {
+    font-size: 12px;
+  }
+  .folio .history .transaction > span:first-child {
+    font-size: 17px;
+  }
+}
+@media (max-width: 570px) {
+  .folio .directory .districtLine {
+    grid-template-columns: minmax(0, 1fr) auto 12px;
+    gap: 6px;
+  }
+  .folio .directory .districtLine > span:nth-child(3) {
+    display: none;
+  }
+  .folio .directory .districtLine.rowHead > span:nth-child(4) {
+    grid-column: 2;
+  }
+  .folio .directory .districtLine > span:first-child {
+    font-size: 18px;
+  }
+  .folio .directory .districtLine.rowHead > span:first-child {
+    font: inherit;
+  }
+  .folio .directory .districtLine > span:nth-child(4) {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .folio .directory .districtLine.rowHead > span:nth-child(4) {
+    font-size: inherit;
+  }
+  .folio .districtChildren .districtLine > span:first-child {
+    padding-left: 0;
+    border-left: none;
+    font-size: 17px;
+  }
+  .folio .directory[data-flat="true"] .districtLine .parentTag {
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .folio .directory {
+    --compare: 31px;
+    --disclosure: 28px;
+    --map-width: 32px;
+  }
+  .folio .directory .districtLine {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .folio .directory .districtLine > svg {
+    display: none;
+  }
+  .folio .directory .districtLine > span:first-child {
+    font-size: 16px;
+  }
+  .folio .directory .districtLine > span:nth-child(4) small {
+    font-size: 10px;
+  }
+  .folio .compareGrid strong {
+    font-size: 17px;
+  }
+}

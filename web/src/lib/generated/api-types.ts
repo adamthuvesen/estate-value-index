@@ -463,6 +463,35 @@ export interface ListingVsSold {
   share_under_ask: number;
 }
 /**
+ * Aggregates from the independent model's frozen reference sales.
+ *
+ * This interface was referenced by `WebTypes`'s JSON-Schema
+ * via the `definition` "MatchEvidence".
+ */
+export interface MatchEvidence {
+  address_used: boolean;
+  coordinates_used: boolean;
+  matched_count: number;
+  mean_age_days: number | null;
+  mean_distance_m: number | null;
+  same_address_count: number;
+  same_street_count: number;
+}
+/**
+ * Keep the original forecast, its diagnostics and the new point separate.
+ *
+ * This interface was referenced by `WebTypes`'s JSON-Schema
+ * via the `definition` "ModelComparison".
+ */
+export interface ModelComparison {
+  candidate_price: number;
+  evidence: MatchEvidence | null;
+  independent_reference: number;
+  primary: "reference" | "candidate";
+  reference_as_of: string;
+  reference_price: number;
+}
+/**
  * This interface was referenced by `WebTypes`'s JSON-Schema
  * via the `definition` "ModelPerformance".
  */
@@ -669,6 +698,7 @@ export interface OverallStatisticsMetadata {
  * via the `definition` "PredictionRequest".
  */
 export interface PredictionRequest {
+  address?: string | null;
   /**
    * Area/neighborhood name
    */
@@ -745,6 +775,25 @@ export interface PredictionResponse {
   predicted_price: number;
   requires_listing_price: boolean;
   status?: string;
+  valuation_insights?: ValuationInsights | null;
+}
+/**
+ * Listing-specific historical error diagnostics for a frozen valuation recipe.
+ *
+ * This interface was referenced by `WebTypes`'s JSON-Schema
+ * via the `definition` "ValuationInsights".
+ */
+export interface ValuationInsights {
+  as_of: string;
+  challenger_price: number | null;
+  comparison?: ModelComparison | null;
+  confidence: "high" | "medium" | "low" | "unavailable";
+  limited_budget: boolean;
+  limited_location: boolean;
+  low_ask: boolean;
+  lower: number;
+  recipe: "neighbourhood-v1" | "neighbourhood-v2";
+  upper: number;
 }
 /**
  * This interface was referenced by `WebTypes`'s JSON-Schema

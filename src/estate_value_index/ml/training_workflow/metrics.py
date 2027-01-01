@@ -1,4 +1,4 @@
-"""Training metrics and model fitting."""
+"""Regression metrics shared by training and evaluation."""
 
 from __future__ import annotations
 
@@ -21,8 +21,7 @@ def regression_metrics(y_true: pd.Series, y_pred: np.ndarray) -> dict[str, float
     )
     # A zero (or missing) sold_price divides to inf; drop those rows from the
     # population instead of letting one bad row poison median_ape, which now
-    # gates model acceptance and drift. Mirrors residual_calibration.py's
-    # prediction_metrics so both metrics paths agree on edge cases.
+    # gates model acceptance and drift.
     absolute_pct_error = np.where(np.isinf(absolute_pct_error), np.nan, absolute_pct_error)
     valid_pct_errors = absolute_pct_error[np.isfinite(absolute_pct_error)]
     within_10_pct = np.mean(valid_pct_errors <= 0.10) * 100 if len(valid_pct_errors) else np.nan
@@ -38,3 +37,21 @@ def regression_metrics(y_true: pd.Series, y_pred: np.ndarray) -> dict[str, float
         "within_10_pct": float(within_10_pct),
         "within_20_pct": float(within_20_pct),
     }
+
+
+def prediction_metrics(y_true: pd.Series, y_pred: np.ndarray) -> dict[str, float]:
+    """regression_metrics's mae/rmse/mape/median_ape/within_X_pct, plus the
+    signed-bias fields the calibration gate needs (mean/median bias,
+    underprediction rate). Delegates the core computation instead of
+    reimplementing it, so the two can't quietly drift out of sync again.
+    """
+    error = pd.Series(np.asarray(y_pred, dtype=float) - y_true.to_numpy(), index=y_true.index)
+    metrics = regression_metrics(y_true, y_pred)
+    metrics.update(
+        {
+            "mean_bias": float(error.mean()),
+            "median_bias": float(error.median()),
+            "underprediction_rate": float((error < 0).mean() * 100),
+        }
+    )
+    return metrics

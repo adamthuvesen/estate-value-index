@@ -46,7 +46,7 @@
   --font-mono:
     var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     Liberation Mono, Courier New, monospace;
-  --font-display: var(--font-schibsted), var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-inter), system-ui, -apple-system, sans-serif;
 
   /* ---------- Type scale (size · line-height · tracking · weight) ---------- */
   --text-display: clamp(2.125rem, 1.06rem + 4.5vw, 3.25rem); /* 34px @375px → 52px */

@@ -36,3 +36,10 @@ def test_geocode_insert_errors_raise(mocker: Any) -> None:
         geocoding.geocode_new_addresses(
             project_id="test-project", rate_limit_delay=0, approved=True
         )
+
+
+def test_missing_addresses_never_reach_the_geocoder() -> None:
+    service = MagicMock()
+    for value in (None, float("nan"), pd.NA, "  "):
+        assert geocoding.geocode_address(value, "Stockholm", service) is None
+    service.geocode.assert_not_called()

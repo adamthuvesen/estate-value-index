@@ -14,8 +14,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from argparse import Namespace
 
-from estate_value_index.ingestion.processing import process_pipeline
-
 
 def main(argv: list[str] | None = None, *, args: Namespace | None = None) -> int:
     """Process ingested Booli listings. ``args`` takes precedence over ``argv``."""
@@ -72,6 +70,8 @@ Examples:
             help="Preview changes without writing output file",
         )
         args = parser.parse_args(argv)
+
+    from estate_value_index.ingestion.processing import process_pipeline
 
     output_file = args.output if args.output else args.production
 

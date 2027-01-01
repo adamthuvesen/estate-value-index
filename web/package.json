@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "oxlint --max-warnings=0 src && npm run check:routes",
+    "lint": "oxlint --max-warnings=0 src scripts && npm run check:routes",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "typecheck": "oxlint --type-aware --type-check --deny-warnings",
@@ -35,6 +35,7 @@
     "oxfmt": "0.77.0",
     "oxlint": "1.92.0",
     "oxlint-tsgolint": "7.0.2006",
+    "playwright": "1.66.1",
     "postcss": "8.5.35",
     "typescript": "7.0.2"
   },

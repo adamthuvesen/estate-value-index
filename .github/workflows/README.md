@@ -14,6 +14,7 @@ The following checks are run by `ci.yml`:
 
 - Python 3.14 dependencies are installed with `uv sync --locked --all-extras`.
 - `just check` runs lint, format, types, import contracts, the Python tests, and the web lint, format, type, and Jest lanes.
+- After `check`, `verify` runs `just verify all` and `just verify control` with synthetic fixtures and Chromium.
 - `just slow` runs the full suite with the coverage gate, plus the web build.
 - The serving and Vertex AI Dockerfiles are built when affected paths change.
 

@@ -73,7 +73,7 @@ class TestLGBMTrainerCreateModel:
 
 class TestLGBMTrainerTrain:
     @pytest.mark.unit
-    def test_train_without_tuning_uses_defaults(
+    def test_default_model_predicts_identically_from_frame_and_array(
         self,
         sample_training_features: pd.DataFrame,
         sample_training_target: np.ndarray,
@@ -89,18 +89,11 @@ class TestLGBMTrainerTrain:
         assert isinstance(model, LGBMRegressor)
         assert trainer.best_params == LGBMTrainer.DEFAULT_PARAMS
         assert trainer.tuning_time == 0.0
-
-    @pytest.mark.unit
-    def test_train_stores_model(
-        self,
-        sample_training_features: pd.DataFrame,
-        sample_training_target: np.ndarray,
-    ) -> None:
-        trainer = LGBMTrainer()
-        trainer.train(sample_training_features, sample_training_target)
-
-        assert trainer.model is not None
-        assert isinstance(trainer.model, LGBMRegressor)
+        assert trainer.model is model
+        predictions = trainer.predict(sample_training_features)
+        assert isinstance(predictions, np.ndarray)
+        assert predictions.shape == (len(sample_training_features),)
+        np.testing.assert_allclose(trainer.predict(sample_training_features.values), predictions)
 
     @pytest.mark.unit
     def test_train_with_tuning_calls_optuna(
@@ -192,43 +185,6 @@ class TestLGBMTrainerPredict:
     def test_predict_raises_if_not_trained(self, sample_training_features: pd.DataFrame) -> None:
         with pytest.raises(ValueError, match="Model not trained"):
             LGBMTrainer().predict(sample_training_features)
-
-    @pytest.mark.unit
-    def test_predict_returns_numpy_array(
-        self,
-        sample_training_features: pd.DataFrame,
-        sample_training_target: np.ndarray,
-    ) -> None:
-        trainer = LGBMTrainer()
-        trainer.train(sample_training_features, sample_training_target)
-
-        assert isinstance(trainer.predict(sample_training_features), np.ndarray)
-
-    @pytest.mark.unit
-    def test_predict_correct_shape(
-        self,
-        sample_training_features: pd.DataFrame,
-        sample_training_target: np.ndarray,
-    ) -> None:
-        trainer = LGBMTrainer()
-        trainer.train(sample_training_features, sample_training_target)
-
-        predictions = trainer.predict(sample_training_features)
-        assert predictions.shape == (len(sample_training_features),)
-
-    @pytest.mark.unit
-    def test_predict_accepts_numpy_array(
-        self,
-        sample_training_features: pd.DataFrame,
-        sample_training_target: np.ndarray,
-    ) -> None:
-        trainer = LGBMTrainer()
-        trainer.train(sample_training_features, sample_training_target)
-
-        predictions = trainer.predict(sample_training_features.values)
-
-        assert isinstance(predictions, np.ndarray)
-        assert len(predictions) == len(sample_training_features)
 
 
 class TestDefaultParams:

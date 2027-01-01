@@ -27,6 +27,7 @@
     "next-env.d.ts",
     ".next/types/**/*.ts",
     "**/*.ts",
+    "scripts/**/*.mts",
     "**/*.tsx",
     ".next/dev/types/**/*.ts"
   ],

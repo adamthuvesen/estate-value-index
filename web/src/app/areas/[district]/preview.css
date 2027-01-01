@@ -1,0 +1,370 @@
+.folio .boundary {
+  padding-top: clamp(22px, 3vw, 48px);
+}
+.folio .reviewHead,
+.folio .atlasGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 405px);
+  gap: clamp(24px, 3vw, 54px);
+}
+.folio .reviewHead {
+  align-items: end;
+  margin-bottom: 24px;
+}
+.folio .reviewHead h1 {
+  margin-top: 7px;
+  letter-spacing: -0.055em;
+  font-size: clamp(52px, 5.1vw, 82px);
+}
+.folio .reviewHead p {
+  color: var(--muted);
+  max-width: 42ch;
+  margin: 7px 0 2px;
+}
+.folio .draftMap {
+  position: relative;
+  isolation: isolate;
+  background: #ece9df;
+  border: 1px solid #c5c3b4;
+  color: #293128;
+  overflow: hidden;
+  user-select: none;
+}
+.folio .pilotSvg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 10/7;
+}
+.folio .wash {
+  transition: fill-opacity 140ms;
+}
+.folio .placeName,
+.folio .placeCode {
+  fill: #1e241d;
+  stroke: #fffaf0;
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  font-family: var(--serif);
+  letter-spacing: -0.025em;
+}
+.folio .placeCode {
+  font: 550 11px var(--font-jetbrains-mono);
+  letter-spacing: 0.08em;
+}
+.folio .mapTools,
+.folio .compass,
+.folio .mapScale {
+  position: absolute;
+}
+.folio .compass {
+  top: 4%;
+  left: 3%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font: 550 12px var(--font-jetbrains-mono);
+  pointer-events: none;
+}
+.folio .mapScale {
+  bottom: 4%;
+  left: 3%;
+  border: solid currentColor;
+  border-width: 0 1px 2px;
+  text-align: center;
+  line-height: 0;
+  padding-bottom: 10px;
+  height: 6px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 550;
+  pointer-events: none;
+  text-shadow: 0 1px 3px white;
+}
+.folio .mapTools {
+  top: 3%;
+  right: 2%;
+  display: grid;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 2px 6px #302c221a;
+  color: var(--ink);
+}
+.folio .mapTools button {
+  border: 0;
+  width: 38px;
+  height: 38px;
+}
+.folio .mapTools button:disabled {
+  opacity: 0.33;
+  cursor: default;
+}
+.folio .mapStatus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.folio .mapStatus button[aria-pressed="true"],
+.folio .pilotRow.held[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 650;
+}
+.folio .inspect {
+  padding: 14px 0;
+  color: var(--muted);
+  min-height: 77px;
+  max-width: 80ch;
+  text-wrap: pretty;
+}
+.folio .inspect b {
+  color: var(--ink);
+}
+.folio .pilotRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 63px;
+  align-items: center;
+  gap: 7px;
+  text-align: right;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  height: clamp(43px, 3.8vw, 57px);
+  font-weight: 450;
+}
+.folio .pilotRow span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.folio .pilotRow:first-child {
+  border-block: 1px solid var(--ink);
+  height: 40px;
+  font: 500 11px var(--font-jetbrains-mono);
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  color: var(--muted);
+}
+.folio .pilotRow i {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  font: 550 11px var(--font-jetbrains-mono);
+  color: #171a15;
+  border-radius: 50%;
+  background-image: linear-gradient(#fff3, #fff3) !important;
+}
+.folio .pilotRow[data-active="true"] {
+  background: var(--tint);
+  box-shadow:
+    8px 0 var(--tint),
+    -8px 0 var(--tint);
+  color: var(--good);
+}
+.folio .pilotRow[aria-pressed="true"] span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.folio .pilotRow[data-active] span:first-child {
+  font: normal clamp(19px, 1.52vw, 23px) var(--serif);
+  letter-spacing: -0.03em;
+}
+.folio .pilotRow.assigned {
+  border-top: 1px solid var(--ink);
+  margin-top: -1px;
+  font-weight: 600;
+}
+.folio .held {
+  color: var(--muted);
+}
+.folio .pilotIndex small {
+  margin-top: 14px;
+  text-wrap: pretty;
+}
+.folio .reviewMethod {
+  border-block: 1px solid var(--line);
+  padding: 17px 0;
+  margin-top: 22px;
+}
+.folio .reviewMethod summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.folio .reviewMethod p {
+  max-width: 80ch;
+  margin: 14px 0;
+  color: var(--muted);
+}
+.folio[data-theme="dark"] .draftMap {
+  background: #252b2e;
+  border-color: var(--line);
+}
+.folio[data-theme="dark"] .pilotSvg {
+  background: #ece9df;
+  filter: invert(0.91) hue-rotate(180deg) saturate(1.35);
+}
+.folio[data-theme="dark"] .compass,
+.folio[data-theme="dark"] .mapScale {
+  color: var(--ink);
+  text-shadow: none;
+}
+@media (max-width: 980px) {
+  .folio .reviewHead,
+  .folio .atlasGrid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .folio .reviewHead p {
+    max-width: unset;
+  }
+  .folio .pilotRow {
+    height: 48px;
+  }
+}
+@media (max-width: 580px) {
+  .folio .reviewHead {
+    margin-bottom: 14px;
+  }
+  .folio .reviewHead p,
+  .folio .inspect {
+    font-size: 13px;
+  }
+  .folio .mapTools button {
+    width: 31px;
+    height: 32px;
+  }
+  .folio .mapTools {
+    top: 6px;
+    right: 5px;
+  }
+  .folio .mapScale {
+    font-size: 9px;
+  }
+  .folio .mapStatus {
+    padding: 5px 0;
+  }
+  .folio .inspect {
+    padding-bottom: 0;
+  }
+  .folio .placeName {
+    display: none;
+  }
+  .folio .pilotSvg .placeCode {
+    font-size: 32px;
+    transform: translateY(21px);
+    stroke-width: 7px;
+  }
+  .folio .pilotSvg[data-detail="true"] .placeName {
+    display: block;
+    font-size: 34px;
+  }
+  .folio .pilotSvg[data-detail="true"] .placeCode {
+    display: none;
+  }
+  .folio .pilotRow {
+    grid-template-columns: minmax(0, 1fr) 40px 61px;
+  }
+  .folio .pilotRow span:first-child {
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio .wash {
+    transition: none;
+  }
+}
+
+.folio .reviewMethod + .reviewMethod {
+  margin-top: 0;
+  border-top: none;
+}
+.folio .draftMap {
+  scroll-margin: 20px;
+}
+.folio .testPoint {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.folio .testPoint label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.folio .testPoint input {
+  display: block;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px;
+  max-width: 125px;
+  margin-top: 3px;
+}
+@media (max-width: 580px) {
+  .folio .streetNames {
+    font-size: 13px;
+    stroke-width: 3px;
+  }
+  .folio .pilotRow:first-child {
+    font-size: 10px;
+  }
+  .folio .pilotRow[data-active] span:first-child {
+    font-size: 18px;
+  }
+}
+.folio .reviewHead h1 {
+  overflow-wrap: anywhere;
+  font-size: clamp(39px, 4.7vw, 72px);
+  margin-bottom: 10px;
+}
+.folio .zoneVisit {
+  display: flex;
+  margin-top: 8px;
+  width: fit-content;
+}
+.folio .pilotRow span:first-child {
+  overflow-wrap: anywhere;
+}
+.folio .pilotRow i {
+  flex-shrink: 0;
+}
+.folio .pilotRow.held {
+  font-size: 12px;
+}
+.folio .pilotSvg[data-dense="true"][data-detail="false"] .placeName {
+  display: none;
+}
+.folio .pilotSvg[data-dense="true"][data-detail="false"] .placeCode {
+  font-size: 21px;
+  transform: translateY(17px);
+  stroke-width: 6px;
+}
+@media (min-width: 981px) {
+  .folio .atlasGrid > div:first-child {
+    position: sticky;
+    top: 10px;
+    align-self: start;
+  }
+}
+@media (max-width: 580px) {
+  .folio .reviewHead h1 {
+    font-size: clamp(32px, 8.8vw, 48px);
+  }
+  .folio .pilotRow[data-active] span:first-child {
+    font-size: 17px;
+  }
+  .folio .pilotRow {
+    min-height: 48px;
+    height: auto;
+    padding-block: 6px;
+  }
+  .folio .pilotSvg[data-dense="true"][data-detail="false"] .placeCode {
+    font-size: 29px;
+  }
+}
