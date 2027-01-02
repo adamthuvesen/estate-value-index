@@ -4,7 +4,7 @@ Three workflows are defined for tests, deployment, and model training.
 
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
-| `ci.yml` | Push to `main`, `develop`, or `ml-production-time`; pull request to `main` or `develop` | Python and web checks, plus affected Docker builds |
+| `ci.yml` | Manual, push to `main`, `develop`, or `ml-production-time`; pull request to `main` or `develop` | Python and web checks, plus affected Docker builds |
 | `deploy.yml` | Manual | Cloud Run deployment |
 | `ml-pipeline.yml` | Manual | Ingestion, local or Vertex AI training, the quality gate, model promotion, and analytics. Deploy with `deploy.yml` |
 
@@ -14,9 +14,10 @@ The following checks are run by `ci.yml`:
 
 - Python 3.14 dependencies are installed with `uv sync --locked --all-extras`.
 - `just check` runs lint, format, types, import contracts, the Python tests, and the web lint, format, type, and Jest lanes.
-- After `check`, `verify` runs `just verify all` and `just verify control` with synthetic fixtures and Chromium.
+- In parallel with `check` and `slow`, `verify` runs `just verify all` and `just verify control` with synthetic fixtures and Chromium.
 - `just slow` runs the full suite with the coverage gate, plus the web build.
-- The serving and Vertex AI Dockerfiles are built when affected paths change.
+- Image selection starts immediately. Unknown paths build both images. Use `gh workflow run ci.yml --ref <branch>` for all checks and both builds regardless of paths. Neither image is published.
+- The web image is built from scratch on each selected run. The trainer keeps its separate layer cache.
 
 Coverage output is uploaded as the `coverage-report` artifact.
 
