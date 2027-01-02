@@ -134,17 +134,9 @@ jobs:
 
     steps:
       - *checkout
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
-
+      # The runner's Docker Engine has BuildKit. No extra builder or image export.
       - name: Build Web App Dockerfile
-        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
-        with:
-          context: .
-          file: ./Dockerfile
-          push: false
-          # Validate every stage without exporting the large final layers to Actions.
-          outputs: type=cacheonly
+        run: docker buildx build --file ./Dockerfile --output type=cacheonly .
 
   trainer-dockerfile-validation:
     name: Build Training Container Dockerfile
